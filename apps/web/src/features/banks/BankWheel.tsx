@@ -9,19 +9,25 @@ interface BankWheelProps {
   onChange: (index: number) => void;
 }
 
-const notchTime = 140;
+const notch = 120;
 
 export function BankWheel({ banks, index, onChange }: BankWheelProps) {
   const wheel = useRef<HTMLDivElement>(null);
-  const turnedAt = useRef(0);
+  const current = useRef(index);
+  const turned = useRef(0);
 
   const itemWidth = () => wheel.current!.firstElementChild!.getBoundingClientRect().width;
 
-  const { aim, release, onScroll } = useSettledScroll(() => Math.round(wheel.current!.scrollLeft / itemWidth()), onChange);
+  const select = (next: number) => {
+    current.current = next;
+    onChange(next);
+  };
+
+  const { aim, release, onScroll } = useSettledScroll(() => Math.round(wheel.current!.scrollLeft / itemWidth()), select);
 
   const turnTo = (next: number) => {
     aim(next);
-    onChange(next);
+    select(next);
     wheel.current!.scrollTo({ left: next * itemWidth(), behavior: 'smooth' });
   };
 
@@ -31,21 +37,27 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
 
   useEffect(() => {
     const element = wheel.current!;
-    const turn = (event: WheelEvent) => {
+    const turn = (event: WheelEvent & { wheelDeltaY?: number }) => {
       if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
         release();
         return;
       }
-      const next = index + Math.sign(event.deltaY);
-      if (!banks[next]) return;
+      const distance = event.wheelDeltaY ?? -Math.sign(event.deltaY) * notch;
+      if (!banks[current.current + Math.sign(distance)]) {
+        turned.current = 0;
+        return;
+      }
       event.preventDefault();
-      if (event.timeStamp - turnedAt.current < notchTime) return;
-      turnedAt.current = event.timeStamp;
-      turnTo(next);
+      if (distance * turned.current < 0) turned.current = 0;
+      turned.current += distance;
+      const notches = Math.trunc(turned.current / notch);
+      if (!notches) return;
+      turned.current -= notches * notch;
+      turnTo(Math.min(Math.max(current.current + notches, 0), banks.length - 1));
     };
     element.addEventListener('wheel', turn, { passive: false });
     return () => element.removeEventListener('wheel', turn);
-  }, [banks, index]);
+  }, [banks]);
 
   return (
     <div className="bank-wheel-frame border-y-2 border-ink">

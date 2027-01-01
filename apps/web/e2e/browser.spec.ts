@@ -104,6 +104,21 @@ test('turns the bank wheel and adds a reminder for that bank', async ({ page }) 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('moves one bank per notch and turns left when scrolling down', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Touch screens have no mouse wheel');
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  const wheel = page.getByRole('radiogroup', { name: '選擇銀行' });
+  const position = () => wheel.getByRole('radio').evaluateAll((items) => items.findIndex((item) => (item as HTMLInputElement).checked));
+  const start = await position();
+  await wheel.hover();
+  for (let count = 0; count < 3; count += 1) await page.mouse.wheel(0, 120);
+  await expect.poll(position).toBe(start - 3);
+  await page.waitForTimeout(800);
+  expect(await position()).toBe(start - 3);
+  await page.mouse.wheel(0, -120);
+  await expect.poll(position).toBe(start - 2);
+});
+
 test('asks for the code inside the bank page and lists its campaigns', async ({ page }) => {
   await page.getByRole('link', { name: '銀行', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
