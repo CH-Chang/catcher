@@ -71,6 +71,7 @@ export function Select<Value extends string | number>({ options, value, onChange
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
       panel.current?.showPopover();
+      setOpen(true);
     } else if (event.key in moves) {
       event.preventDefault();
       setActive(moves[event.key]);
