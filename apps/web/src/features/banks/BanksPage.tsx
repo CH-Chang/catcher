@@ -1,5 +1,4 @@
 import { cancelRun, useCatcher } from '@catcher/client';
-import type { Bank } from '@catcher/core';
 import { useEffect, useState } from 'react';
 import { PageTitle } from '../../app/PageTitle';
 import { BankBoard } from './BankBoard';
@@ -10,14 +9,8 @@ const cancelInlineRun = () => {
 };
 
 export function BanksPage() {
-  const [{ banks, start }] = useState(() => {
-    const { banks, plans } = useCatcher.getState();
-    const isRelevant = (bank: Bank) => bank.assisted || plans.some(({ bankId }) => bankId === bank.id);
-    const others = banks.filter((bank) => !isRelevant(bank));
-    const start = Math.floor(others.length / 2);
-    return { banks: [...others.slice(0, start), ...banks.filter(isRelevant), ...others.slice(start)], start };
-  });
-  const [index, setIndex] = useState(start);
+  const banks = useCatcher((state) => state.banks);
+  const [index, setIndex] = useState(0);
   const bank = banks[index];
 
   useEffect(() => cancelInlineRun, [index]);

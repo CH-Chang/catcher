@@ -34,6 +34,7 @@ export * from './actions/start-run';
 export * from './actions/submit-code';
 export * from './actions/submit-selection';
 export * from './actions/sync-clock';
+export * from './actions/tick';
 export * from './actions/toggle-reminders';
 export { currentTime } from './clock';
 export { configurePlatform, type AppUpdates, type Battery, type BatteryState, type CodeRequest, type Connection, type Platform, type ReminderState, type Scheduler, type SignInMethod, type User } from './platform';

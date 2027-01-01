@@ -1,4 +1,5 @@
 import { registerPlugin } from '@capacitor/core';
+import { Haptics } from '@capacitor/haptics';
 import { createConnectors } from '@catcher/banks';
 import type { Platform } from '@catcher/client';
 import { createDevicePlatform, deviceUser } from '../device-platform';
@@ -14,6 +15,7 @@ const bankHttp = registerPlugin<{ send: SendToBank }>('BankHttp');
 
 export function createNativePlatform(): Platform {
   followNotices();
+  void Haptics.selectionStart();
   const device = createDevicePlatform(
     createConnectors(createBankFetch(bankHttp.send)),
     createSecureStorage(secureStore),
@@ -26,6 +28,7 @@ export function createNativePlatform(): Platform {
     reminders: nativeReminders,
     scheduler: nativeScheduler,
     updates: nativeUpdates,
+    tick: () => void Haptics.selectionChanged(),
     battery: nativeBattery,
   };
 }

@@ -1,4 +1,6 @@
+import { tick } from '@catcher/client';
 import type { Bank } from '@catcher/core';
+import { Bell } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { BankLogo } from '../../ui/BankLogo';
 import { useSettledScroll } from '../../ui/use-settled-scroll';
@@ -15,6 +17,7 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
   const wheel = useRef<HTMLDivElement>(null);
   const current = useRef(index);
   const turned = useRef(0);
+  const passed = useRef(index);
 
   const itemWidth = () => wheel.current!.firstElementChild!.getBoundingClientRect().width;
 
@@ -23,7 +26,16 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
     onChange(next);
   };
 
-  const { aim, release, onScroll } = useSettledScroll(() => Math.round(wheel.current!.scrollLeft / itemWidth()), select);
+  const readPosition = () => Math.round(wheel.current!.scrollLeft / itemWidth());
+
+  const { aim, release, onScroll } = useSettledScroll(readPosition, select);
+
+  const turn = () => {
+    const position = readPosition();
+    if (position !== passed.current) tick();
+    passed.current = position;
+    onScroll();
+  };
 
   const turnTo = (next: number) => {
     aim(next);
@@ -37,7 +49,7 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
 
   useEffect(() => {
     const element = wheel.current!;
-    const turn = (event: WheelEvent & { wheelDeltaY?: number }) => {
+    const turnByWheel = (event: WheelEvent & { wheelDeltaY?: number }) => {
       if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
         release();
         return;
@@ -55,8 +67,8 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
       turned.current -= notches * notch;
       turnTo(Math.min(Math.max(current.current + notches, 0), banks.length - 1));
     };
-    element.addEventListener('wheel', turn, { passive: false });
-    return () => element.removeEventListener('wheel', turn);
+    element.addEventListener('wheel', turnByWheel, { passive: false });
+    return () => element.removeEventListener('wheel', turnByWheel);
   }, [banks]);
 
   return (
@@ -66,7 +78,7 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
         role="radiogroup"
         aria-label="選擇銀行"
         onPointerDown={release}
-        onScroll={onScroll}
+        onScroll={turn}
         className="bank-wheel"
       >
         {banks.map((bank, position) => (
@@ -79,7 +91,14 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
               onChange={() => turnTo(position)}
             />
             <span className="bank-wheel-face">
-              <BankLogo bank={bank} className="size-14 sm:size-16" />
+              <span className="relative">
+                <BankLogo bank={bank} className="size-14 sm:size-16" />
+                {!bank.assisted && (
+                  <span className="absolute -right-2 -bottom-2 grid size-6 place-items-center rounded-full bg-ink text-canvas ring-2 ring-canvas">
+                    <Bell size={12} aria-hidden />
+                  </span>
+                )}
+              </span>
               <span className="whitespace-nowrap">{bank.name}</span>
             </span>
           </label>

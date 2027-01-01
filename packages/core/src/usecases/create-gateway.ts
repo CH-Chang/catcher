@@ -12,11 +12,13 @@ export function createGateway(dependencies: Dependencies, userId: string): Gatew
     },
     banks: {
       list: async () =>
-        banks.map((bank) => ({
-          ...bank,
-          assisted: Object.hasOwn(connectors, bank.id),
-          codePerCampaign: Boolean(connectors[bank.id]?.challenge),
-        })),
+        banks
+          .map((bank) => ({
+            ...bank,
+            assisted: Object.hasOwn(connectors, bank.id),
+            codePerCampaign: Boolean(connectors[bank.id]?.challenge),
+          }))
+          .sort((a, b) => Number(b.assisted) - Number(a.assisted)),
     },
     plans: createPlans(dependencies, userId),
     records: createRecords(dependencies, userId),
