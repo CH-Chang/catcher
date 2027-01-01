@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import './motion.css';
+@import './progress.css';
+@import './scrollbar.css';
+
+@theme {
+  --font-sans: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei UI', system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f2f4f5;
+  --surface: #ffffff;
+  --sunken: #e5eaec;
+  --ink: #16212a;
+  --muted: #55636d;
+  --line: #d3dadf;
+  --accent: #006b5b;
+  --accent-soft: #d6ebe6;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --canvas: #10171c;
+    --surface: #182127;
+    --sunken: #222d34;
+    --ink: #e8eef1;
+    --muted: #9aa9b3;
+    --line: #2d3a42;
+    --accent: #52cdb3;
+    --accent-soft: #163b36;
+    --on-accent: #05231d;
+    --danger: #ff8a80;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #10171c;
+  --surface: #182127;
+  --sunken: #222d34;
+  --ink: #e8eef1;
+  --muted: #9aa9b3;
+  --line: #2d3a42;
+  --accent: #52cdb3;
+  --accent-soft: #163b36;
+  --on-accent: #05231d;
+  --danger: #ff8a80;
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    animation: focus 260ms var(--ease-glide);
+  }
+}
+
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding-inline: 0.75rem;
+  transition:
+    border-color 180ms,
+    box-shadow 260ms var(--ease-glide);
+
+  &:hover {
+    border-color: var(--muted);
+  }
+
+  &:focus,
+  &[aria-expanded='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    outline: none;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+}

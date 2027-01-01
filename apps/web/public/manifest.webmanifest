@@ -1,0 +1,10 @@
+{
+  "name": "Catcher 信用卡活動登錄",
+  "short_name": "Catcher",
+  "lang": "zh-Hant-TW",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f4f5",
+  "theme_color": "#f2f4f5",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

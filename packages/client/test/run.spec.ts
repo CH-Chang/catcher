@@ -1,0 +1,126 @@
+import { CatcherError, createGateway, noSeal, type BankConnector, type Campaign, type Plan } from '@catcher/core';
+import { createKeyValueRepositories, createMemoryStorage } from '@catcher/storage/key-value';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cancelRun, configurePlatform, startApp, startRun, submitCode, submitSelection, useCatcher } from '../src';
+
+const bank = { id: 'bank', code: '000', name: '測試銀行', registrationUrl: 'https://bank.test' };
+const campaigns: Campaign[] = [
+  { id: '1', name: '日本旅遊', registered: false },
+  { id: '2', name: '保費分期', registered: false },
+];
+const plan: Plan = {
+  id: 'plan',
+  bankId: 'bank',
+  name: '旅遊',
+  filter: { include: '日本', exclude: '' },
+  opening: { type: 'always' },
+  remindMinutes: 5,
+};
+
+const connector = {
+  open: vi.fn<BankConnector['open']>(),
+  verify: vi.fn<BankConnector['verify']>(),
+  listCampaigns: vi.fn<BankConnector['listCampaigns']>(),
+  submit: vi.fn<BankConnector['submit']>(),
+};
+
+const run = () => useCatcher.getState().run;
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date('2027-01-10T06:57:00Z') });
+  vi.resetAllMocks();
+  connector.open.mockResolvedValue({ state: 's', challenge: { image: '', length: 4, expiresAt: '' } });
+  connector.verify.mockResolvedValue({ state: 's', campaigns });
+  connector.listCampaigns.mockResolvedValue({ state: 's', campaigns });
+  connector.submit.mockResolvedValue({ state: 's', outcome: 'registered' });
+  const user = { id: 'user', name: '', email: '', picture: '' };
+  configurePlatform({
+    gateway: createGateway(
+      {
+        repositories: createKeyValueRepositories(createMemoryStorage()),
+        banks: [bank],
+        connectors: { bank: connector },
+        seal: noSeal,
+        createId: () => crypto.randomUUID(),
+        now: () => new Date(),
+      },
+      user.id,
+    ),
+    auth: {
+      restore: async () => ({ user, method: { type: 'device' } }),
+      signIn: async () => user,
+      signOut: async () => {},
+    },
+    vault: {
+      read: async () => ({ idNumber: 'A123456789', birthday: '1990-07-31' }),
+      save: async () => {},
+      clear: async () => {},
+    },
+    reminders: { read: async () => 'off', enable: async () => 'on', disable: async () => 'off', show: () => {} },
+  });
+  await startApp();
+});
+
+afterEach(() => {
+  cancelRun();
+  vi.useRealTimers();
+});
+
+describe('registration run', () => {
+  it('submits only the matching campaigns', async () => {
+    await startRun(plan);
+    expect(run()?.phase).toBe('code');
+    await submitCode('1234');
+    expect(connector.submit).toHaveBeenCalledWith('s', ['1']);
+    expect(run()).toMatchObject({ phase: 'done', outcome: 'registered' });
+    expect(useCatcher.getState().records).toMatchObject([{ campaignName: '日本旅遊' }]);
+  });
+
+  it('asks for a new code when the bank rejects it', async () => {
+    connector.verify.mockRejectedValueOnce(new CatcherError('code-rejected', '驗證碼不正確'));
+    await startRun(plan);
+    await submitCode('0000');
+    expect(connector.open).toHaveBeenCalledTimes(2);
+    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確，請重新輸入驗證碼' });
+  });
+
+  it('holds the verified session until the opening time', async () => {
+    await startRun({ ...plan, opening: { type: 'monthly', days: [10], time: '15:00' } });
+    const submitted = submitCode('1234');
+    await vi.advanceTimersByTimeAsync(179_000);
+    expect(run()?.phase).toBe('waiting');
+    expect(connector.submit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    await submitted;
+    expect(run()?.phase).toBe('done');
+  });
+
+  it('retries when the bank times out', async () => {
+    connector.submit.mockRejectedValueOnce(new CatcherError('timeout', '逾時'));
+    await startRun(plan);
+    const submitted = submitCode('1234');
+    await vi.advanceTimersByTimeAsync(2_000);
+    await submitted;
+    expect(connector.submit).toHaveBeenCalledTimes(2);
+    expect(run()?.phase).toBe('done');
+  });
+
+  it('lets the user choose when nothing matches', async () => {
+    await startRun({ ...plan, filter: { include: '機場接送', exclude: '' } });
+    await submitCode('1234');
+    expect(run()?.phase).toBe('choosing');
+    await submitSelection([campaigns[1]]);
+    expect(run()).toMatchObject({ phase: 'done', submitted: [campaigns[1]] });
+  });
+
+  it('stops everything once cancelled', async () => {
+    await startRun({ ...plan, opening: { type: 'monthly', days: [10], time: '15:00' } });
+    const submitted = submitCode('1234');
+    await vi.advanceTimersByTimeAsync(1_000);
+    cancelRun();
+    await vi.advanceTimersByTimeAsync(300_000);
+    await submitted;
+    expect(run()).toBeNull();
+    expect(connector.submit).not.toHaveBeenCalled();
+  });
+});

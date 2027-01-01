@@ -1,0 +1,30 @@
+import type { Bank, Campaign, Challenge, Outcome } from './domain/bank';
+import type { Identity } from './domain/identity';
+import type { Plan, PlanInput, RecordInput, RegistrationRecord } from './domain/plan';
+
+export interface Gateway {
+  banks: {
+    list(): Promise<Bank[]>;
+  };
+  plans: {
+    list(): Promise<Plan[]>;
+    save(input: PlanInput): Promise<Plan>;
+    remove(planId: string): Promise<void>;
+  };
+  records: {
+    list(): Promise<RegistrationRecord[]>;
+    add(inputs: RecordInput[]): Promise<RegistrationRecord[]>;
+  };
+  devices: {
+    save(endpoint: string): Promise<void>;
+    remove(endpoint: string): Promise<void>;
+  };
+  registration: {
+    open(bankId: string): Promise<{ session: string; challenge: Challenge }>;
+    verify(bankId: string, session: string, identity: Identity, code: string): Promise<{ session: string; campaigns: Campaign[] }>;
+    listCampaigns(bankId: string, session: string): Promise<{ session: string; campaigns: Campaign[] }>;
+    submit(bankId: string, session: string, campaignIds: string[]): Promise<{ session: string; outcome: Outcome }>;
+  };
+}
+
+export type GatewayGroup = keyof Gateway;

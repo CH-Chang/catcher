@@ -1,0 +1,55 @@
+.progress {
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.progress::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(100deg, rgb(255 255 255 / 0.35) 0 12px, transparent 12px 32px) var(--accent);
+  transform-origin: 0 50%;
+  animation:
+    advance 14s both,
+    ribs 900ms linear infinite;
+}
+
+.progress[data-phase='done']::before {
+  animation: none;
+  opacity: 0;
+  transition:
+    transform 200ms cubic-bezier(0.5, 0, 1, 0.6),
+    opacity 200ms 200ms;
+}
+
+.progress-on-accent::before {
+  background: repeating-linear-gradient(100deg, rgb(0 0 0 / 0.15) 0 12px, transparent 12px 32px) var(--on-accent);
+}
+
+@keyframes advance {
+  0% {
+    transform: scaleX(0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  4% {
+    transform: scaleX(0.14);
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+  22% {
+    transform: scaleX(0.7);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  100% {
+    transform: scaleX(0.95);
+  }
+}
+
+@keyframes ribs {
+  to {
+    background-position: -32.5px 0;
+  }
+}

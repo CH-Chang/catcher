@@ -1,0 +1,145 @@
+import {
+  nextOpening,
+  retryDelay,
+  selectCampaigns,
+  sleep,
+  toCatcherError,
+  withRetry,
+  type Campaign,
+  type Plan,
+} from '@catcher/core';
+import { showToast } from './feedback';
+import { platform } from './platform';
+import { useCatcher, type Run, type RunPhase } from './store';
+
+const longestWait = 15 * 60_000;
+const listingAttempts = 6;
+
+let controller = new AbortController();
+
+export const currentRun = () => {
+  const { run } = useCatcher.getState();
+  if (!run) throw new Error('No registration is running');
+  return run;
+};
+
+export const patchRun = (patch: Partial<Run>) =>
+  useCatcher.setState(({ run }) => (run ? { run: { ...run, ...patch } } : {}));
+
+export function openRun(plan: Plan) {
+  controller.abort();
+  controller = new AbortController();
+  useCatcher.setState({
+    run: {
+      plan,
+      phase: 'connecting',
+      attempt: 1,
+      message: '',
+      session: '',
+      challenge: null,
+      opensAt: null,
+      campaigns: [],
+      submitted: [],
+      outcome: null,
+    },
+  });
+}
+
+export function closeRun() {
+  controller.abort();
+  useCatcher.setState({ run: null });
+}
+
+export async function guardRun(task: (signal: AbortSignal) => Promise<void>) {
+  const { signal } = controller;
+  try {
+    await task(signal);
+  } catch (error) {
+    if (signal.aborted) return;
+    const { code, message } = toCatcherError(error);
+    if (code === 'code-rejected' || code === 'session-expired') {
+      return guardRun((next) => requestCode(next, `${message}，請重新輸入驗證碼`));
+    }
+    patchRun({ phase: 'failed', message });
+  }
+}
+
+async function step<T>(phase: RunPhase, signal: AbortSignal, task: () => Promise<T>) {
+  patchRun({ phase, attempt: 1 });
+  const result = await withRetry(task, { signal, onRetry: (attempt) => !signal.aborted && patchRun({ attempt }) });
+  signal.throwIfAborted();
+  return result;
+}
+
+export async function requestCode(signal: AbortSignal, message = '') {
+  patchRun({ message, challenge: null });
+  const { bankId } = currentRun().plan;
+  const { session, challenge } = await step('connecting', signal, () => platform().gateway.registration.open(bankId));
+  patchRun({ phase: 'code', session, challenge });
+}
+
+export async function verifyCode(signal: AbortSignal, code: string) {
+  const { identity } = useCatcher.getState();
+  const { plan, session } = currentRun();
+  if (!identity) return patchRun({ phase: 'identity' });
+  patchRun({ message: '' });
+  const verified = await step('verifying', signal, () =>
+    platform().gateway.registration.verify(plan.bankId, session, identity, code),
+  );
+  patchRun(verified);
+  const opensAt = nextOpening(plan.opening, new Date());
+  const delay = opensAt ? opensAt.getTime() - Date.now() : Infinity;
+  if (delay > longestWait) return chooseCampaigns(signal, verified.campaigns);
+  patchRun({ phase: 'waiting', opensAt });
+  await sleep(delay, signal);
+  await chooseCampaigns(signal, await listOpenedCampaigns(signal));
+}
+
+async function listOpenedCampaigns(signal: AbortSignal) {
+  const { plan } = currentRun();
+  for (let attempt = 1; ; attempt += 1) {
+    const listed = await step('listing', signal, () =>
+      platform().gateway.registration.listCampaigns(plan.bankId, currentRun().session),
+    );
+    patchRun(listed);
+    const isReady = selectCampaigns(listed.campaigns, plan.filter).some(({ registered }) => !registered);
+    if (isReady || attempt === listingAttempts) return listed.campaigns;
+    await sleep(retryDelay(attempt), signal);
+  }
+}
+
+async function chooseCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
+  const matched = selectCampaigns(campaigns, currentRun().plan.filter);
+  if (!matched.length) return patchRun({ phase: 'choosing' });
+  const remaining = matched.filter(({ registered }) => !registered);
+  if (remaining.length) return submitCampaigns(signal, remaining);
+  await finishRun(matched, 'registered');
+}
+
+export async function submitCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
+  const { plan, session } = currentRun();
+  const { outcome } = await step('submitting', signal, () =>
+    platform().gateway.registration.submit(
+      plan.bankId,
+      session,
+      campaigns.map(({ id }) => id),
+    ),
+  );
+  await finishRun(campaigns, outcome);
+}
+
+const outcomeTitles = { registered: '登錄完成', full: '活動已額滿', unconfirmed: '請確認登錄結果' };
+
+async function finishRun(submitted: Campaign[], outcome: NonNullable<Run['outcome']>) {
+  const { plan } = currentRun();
+  patchRun({ phase: 'done', submitted, outcome });
+  platform().reminders.show(outcomeTitles[outcome], plan.name);
+  try {
+    const added = await platform().gateway.records.add(
+      submitted.map(({ name }) => ({ planId: plan.id, bankId: plan.bankId, campaignName: name, outcome })),
+    );
+    useCatcher.setState(({ records }) => ({ records: [...added, ...records] }));
+  } catch {
+    showToast('error', '登錄已送出，但紀錄沒有存下來');
+  }
+}

@@ -1,0 +1,71 @@
+import type { Opening, Plan, RegistrationRecord } from './plan';
+
+const taipeiOffset = 8 * 3_600_000;
+const minute = 60_000;
+
+export function taipeiDate(date: Date) {
+  const shifted = new Date(date.getTime() + taipeiOffset);
+  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth(), day: shifted.getUTCDate() };
+}
+
+function taipeiInstant(year: number, month: number, day: number, time: string) {
+  const [hours, minutes] = time.split(':').map(Number);
+  const midnight = new Date(Date.UTC(year, month, day));
+  return midnight.getUTCDate() === day ? new Date(midnight.getTime() - taipeiOffset + (hours * 60 + minutes) * minute) : null;
+}
+
+function openingsAround(opening: Opening, date: Date): Date[] {
+  if (opening.type === 'always') return [];
+  if (opening.type === 'once') {
+    const [year, month, day] = opening.date.split('-').map(Number);
+    return [taipeiInstant(year, month - 1, day, opening.time)].filter((value) => value !== null);
+  }
+  const { year, month } = taipeiDate(date);
+  return [-2, -1, 0, 1, 2]
+    .flatMap((offset) => opening.days.map((day) => monthlyInstant(year, month + offset, day, opening.time)))
+    .filter((value) => value !== null)
+    .sort((a, b) => a.getTime() - b.getTime());
+}
+
+function monthlyInstant(year: number, month: number, day: number, time: string) {
+  const first = new Date(Date.UTC(year, month, 1));
+  return taipeiInstant(first.getUTCFullYear(), first.getUTCMonth(), day, time);
+}
+
+export const nextOpening = (opening: Opening, now: Date) =>
+  openingsAround(opening, now).find((date) => date > now) ?? null;
+
+export const previousOpening = (opening: Opening, now: Date) =>
+  openingsAround(opening, now).findLast((date) => date <= now) ?? null;
+
+export function nextReminder({ opening, remindMinutes }: Plan, now: Date) {
+  const lead = remindMinutes * minute;
+  const next = nextOpening(opening, new Date(now.getTime() + lead));
+  return next && new Date(next.getTime() - lead);
+}
+
+const sameMonth = (a: Date, b: Date) => {
+  const [first, second] = [taipeiDate(a), taipeiDate(b)];
+  return first.year === second.year && first.month === second.month;
+};
+
+export type PlanStatus = 'open' | 'waiting' | 'done';
+
+export interface PlanProgress {
+  status: PlanStatus;
+  opensAt: Date | null;
+}
+
+export function planProgress(plan: Plan, records: RegistrationRecord[], now: Date): PlanProgress {
+  const { opening } = plan;
+  const registered = records
+    .filter((record) => record.planId === plan.id && record.outcome === 'registered')
+    .map((record) => new Date(record.createdAt));
+  const opensAt = nextOpening(opening, now);
+  const isDone = opening.type === 'once' ? registered.length > 0 : registered.some((date) => sameMonth(date, now));
+  if (isDone) return { status: 'done', opensAt };
+  if (opening.type === 'always') return { status: 'open', opensAt: null };
+  const previous = previousOpening(opening, now);
+  const isOpen = previous !== null && (opening.type === 'once' || sameMonth(previous, now));
+  return { status: isOpen ? 'open' : 'waiting', opensAt };
+}

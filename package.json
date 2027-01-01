@@ -1,0 +1,20 @@
+{
+  "name": "catcher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @catcher/web dev",
+    "dev:server": "pnpm --parallel --filter @catcher/api --filter @catcher/web dev:server",
+    "build": "pnpm --filter @catcher/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "test:e2e": "pnpm build && pnpm --filter @catcher/web build:browser && pnpm --filter @catcher/web test:e2e",
+    "deploy": "pnpm build && pnpm --filter @catcher/api release"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

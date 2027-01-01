@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+import { addPlan, choose, enterCode, fillIdentity } from './actions';
+
+test.describe.configure({ timeout: 90_000 });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '在這台裝置使用' }).click();
+  await expect(page.getByRole('heading', { name: '時刻表' })).toBeVisible();
+});
+
+test('registers the campaigns that match the filter', async ({ page }) => {
+  await addPlan(page, '日本旅遊', async () => {
+    await page.getByText('依名稱篩選').click();
+    await page.getByLabel('名稱包含').fill('日本|超市');
+    await page.getByLabel('排除').fill('超市');
+  });
+  await page.getByRole('button', { name: '開始登錄' }).click();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await enterCode(page);
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: '登錄完成' })).toBeVisible({ timeout: 60_000 });
+  await expect(dialog.getByRole('listitem').filter({ hasText: '日本旅遊消費加碼 5%' })).toBeVisible();
+  await expect(dialog.getByText('超市週末加碼 3%')).toBeHidden();
+  await dialog.getByRole('button', { name: '完成' }).click();
+
+  await expect(page.getByRole('region', { name: '這期已登錄' })).toContainText('日本旅遊');
+  await page.getByRole('link', { name: '紀錄' }).click();
+  await expect(page.getByRole('main').getByText('日本旅遊消費加碼 5%')).toBeVisible();
+});
+
+test('asks for another code after a wrong one', async ({ page }) => {
+  await addPlan(page, '全部活動');
+  await page.getByRole('button', { name: '開始登錄' }).click();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await expect(page.getByAltText('銀行驗證碼')).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel('輸入圖中的 4 碼').fill('0000');
+  await expect(page.getByText('驗證碼不正確，請重新輸入驗證碼')).toBeVisible({ timeout: 20_000 });
+});
+
+test('opens the official site for banks without assistance', async ({ page }) => {
+  await addPlan(page, '玉山旅遊', () => choose(page, '銀行', '玉山銀行'));
+  await expect(page.getByRole('link', { name: '前往登錄' })).toHaveAttribute('href', /esunbank\.com\.tw/);
+  await page.getByRole('button', { name: '已登錄' }).click();
+  await expect(page.getByRole('region', { name: '這期已登錄' })).toContainText('玉山旅遊');
+});
+
+test('keeps, edits, and removes a monthly plan', async ({ page }) => {
+  await page.getByRole('button', { name: '新增活動' }).click();
+  await page.getByLabel('活動名稱').fill('每月活動');
+  await page.getByRole('button', { name: '11 日', exact: true }).click();
+  await choose(page, '時', '15 時');
+  await page.getByRole('button', { name: '加入時刻表' }).click();
+  await page.reload();
+
+  await page.getByRole('button', { name: '編輯每月活動' }).click();
+  await expect(page.getByRole('button', { name: '11 日', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('15 時');
+  await page.getByRole('button', { name: '刪除', exact: true }).click();
+  await page.getByRole('button', { name: '刪除活動' }).click();
+  await expect(page.getByRole('heading', { name: '還沒有要登錄的活動' })).toBeVisible();
+});
+
+test('rejects an invalid identity and keeps a valid one encrypted', async ({ page }) => {
+  await page.getByRole('link', { name: '設定' }).click();
+  await page.getByRole('button', { name: '填寫' }).click();
+  await page.getByLabel('身分證字號').fill('A123456788');
+  await page.getByLabel('出生年月日').fill('19900731');
+  await page.getByRole('button', { name: '儲存' }).click();
+  await expect(page.getByRole('status')).toContainText('身分證字號不正確');
+
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存' }).click();
+  await page.reload();
+  await expect(page.getByText('A12＊＊＊＊789')).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A123456789');
+});
+
+test('selects an option with the keyboard', async ({ page }) => {
+  await page.getByRole('button', { name: '新增活動' }).click();
+  const bank = page.getByRole('combobox', { name: '銀行' });
+  await bank.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(bank).toHaveText('國泰世華');
+  await expect(page.getByRole('listbox')).toBeHidden();
+});

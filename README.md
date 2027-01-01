@@ -1,0 +1,71 @@
+# Catcher
+
+把各家銀行的信用卡活動登錄時間排成一張時刻表。開放前提醒你輸入驗證碼，時間一到自動送出，銀行塞車時自動重試。
+
+## 開始開發
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` 不需要後端或任何帳號，資料存在瀏覽器，並附一家示範銀行可以走完整個流程。
+
+| 指令 | 用途 |
+|---|---|
+| `pnpm dev:server` | 網頁加上本機 Worker 與 D1 |
+| `pnpm test` | 單元測試 |
+| `pnpm test:e2e` | E2E 測試 |
+| `pnpm test:live` | 確認銀行網站的登錄頁沒有改版，只讀取不送出 |
+| `pnpm typecheck` | 型別檢查 |
+
+## 資料夾
+
+| 位置 | 內容 |
+|---|---|
+| `packages/core` | 時刻、篩選、重試規則與 usecase，不依賴任何框架 |
+| `packages/banks/src/<銀行>` | 每家銀行一個資料夾 |
+| `packages/storage` | Repository 實作：`sql` 給 D1，`key-value` 給瀏覽器與 App |
+| `packages/client` | 畫面共用的狀態，`src/actions` 一個 action 一個檔案 |
+| `apps/api` | Cloudflare Worker |
+| `apps/web` | React 網頁 |
+
+```text
+畫面 → actions → Gateway ─┬─ API → usecases → D1、銀行
+                          └─ 直接執行 usecases → 裝置儲存空間
+```
+
+React Native 沿用 `packages/client`，實作 `packages/client/src/platform.ts` 的 `Platform` 並呼叫 `configurePlatform` 即可。
+
+## 登錄流程
+
+1. `open`：連線到銀行，取回驗證碼圖片
+2. `verify`：送出使用者輸入的驗證碼，確認身分
+3. `listCampaigns`：開放時間一到，讀取活動並依規則篩選
+4. `submit`：送出登錄
+
+逾時、連不上、銀行忙碌會自動重試，間隔逐次拉長。驗證碼錯誤或連線過期會換一張新的驗證碼。
+
+身分證字號與生日加密存在使用者的裝置，登錄時經由 Worker 轉送給銀行，不會寫入資料庫或紀錄檔。
+
+## 銀行
+
+| 方式 | 銀行 |
+|---|---|
+| 協助登錄 | 遠東商銀 |
+| 提醒並開啟官方頁面 | 國泰世華、中國信託、玉山、台新、富邦、永豐、第一、兆豐、聯邦 |
+
+加入協助登錄：在 `packages/banks/src/<銀行>/connector.ts` 實作 `BankConnector`，再加進 `packages/banks/src/index.ts` 的 `createConnectors`。
+
+## 部署
+
+1. 建立 D1：`pnpm --filter @catcher/api exec wrangler d1 create catcher`
+2. 把 `database_id` 與 Google 用戶端 ID 填入 `apps/api/wrangler.jsonc`
+3. 產生密鑰：`pnpm --filter @catcher/api secrets`
+4. 存入 Worker：在 `apps/api` 執行 `pnpm exec wrangler secret put SESSION_SECRET` 與 `pnpm exec wrangler secret put VAPID_KEY`
+5. 在 GitHub Actions 加入 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID`
+6. 推送 `v*` 標籤，或手動執行 Deploy
+
+Google 用戶端的「已授權的 JavaScript 來源」要加入 `http://localhost`、`http://localhost:5173` 與正式網址。
+
+本機執行 `pnpm dev:server` 前，把第 3 步的輸出與 `GOOGLE_CLIENT_ID` 存成 `apps/api/.dev.vars`。

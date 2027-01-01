@@ -1,0 +1,20 @@
+{
+  "name": "@catcher/storage",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./key-value": "./src/key-value/index.ts",
+    "./sql": "./src/sql/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@catcher/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

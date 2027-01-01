@@ -1,0 +1,25 @@
+{
+  "name": "@catcher/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:server": "wrangler d1 migrations apply catcher --local && wrangler dev",
+    "start:e2e": "wrangler d1 migrations apply catcher --local --persist-to .wrangler/e2e && wrangler dev --port 8788 --persist-to .wrangler/e2e --env-file test/e2e.env",
+    "release": "wrangler d1 migrations apply catcher --remote && wrangler deploy",
+    "secrets": "node scripts/create-secrets.mjs",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@catcher/banks": "workspace:*",
+    "@catcher/core": "workspace:*",
+    "@catcher/storage": "workspace:*",
+    "hono": "^5.0.5",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

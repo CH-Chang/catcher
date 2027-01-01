@@ -1,0 +1,61 @@
+import { refreshCode, submitCode } from '@catcher/client';
+import type { Challenge } from '@catcher/core';
+import { RefreshCw } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Button, IconButton } from '../../ui/Button';
+import { formatRemaining } from '../../ui/format';
+import { useNow } from '../../ui/use-now';
+
+export function CodeForm({ challenge, message }: { challenge: Challenge; message: string }) {
+  const [code, setCode] = useState('');
+  const now = useNow();
+  const remaining = new Date(challenge.expiresAt).getTime() - now.getTime();
+
+  useEffect(() => {
+    if (remaining <= 0) void refreshCode();
+  }, [remaining <= 0]);
+
+  const enter = (value: string) => {
+    const next = value.replace(/\W/g, '').slice(0, challenge.length);
+    setCode(next);
+    if (next.length === challenge.length) void submitCode(next);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (code) void submitCode(code);
+  };
+
+  return (
+    <form onSubmit={submit}>
+      <div className="flex items-center gap-2">
+        <img src={challenge.image} alt="銀行驗證碼" className="h-16 rounded-lg border border-line bg-white object-contain" />
+        <IconButton aria-label="換一張驗證碼" onClick={refreshCode}>
+          <RefreshCw size={18} />
+        </IconButton>
+      </div>
+      <label htmlFor="code" className="mt-5 mb-1.5 block text-sm font-semibold">
+        輸入圖中的 {challenge.length} 碼
+      </label>
+      <input
+        id="code"
+        autoFocus
+        inputMode="numeric"
+        autoComplete="off"
+        value={code}
+        aria-describedby="code-note"
+        onChange={(event) => enter(event.target.value)}
+        className={`field h-16 text-center text-3xl font-bold tracking-[0.5em] tabular-nums ${message ? 'shake' : ''}`}
+      />
+      <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
+        {message || '輸入完會自動送出。'}
+      </p>
+      <div className="mt-6 flex items-center justify-between">
+        <span className="text-sm text-muted tabular-nums">{formatRemaining(remaining)} 後更換驗證碼</span>
+        <Button type="submit" variant="primary" disabled={!code}>
+          送出
+        </Button>
+      </div>
+    </form>
+  );
+}
