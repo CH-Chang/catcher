@@ -13,7 +13,7 @@ interface ConnectionChoiceProps {
 
 export function ConnectionChoice({ value, onChange }: ConnectionChoiceProps) {
   const name = useId();
-  const unavailable = useCatcher((state) => state.unavailable);
+  const unavailable = useCatcher((state) => state.unavailable) ?? {};
   return (
     <fieldset className="grid gap-2">
       <legend className="sr-only">連線方式</legend>

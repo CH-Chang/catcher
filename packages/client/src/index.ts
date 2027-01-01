@@ -11,6 +11,7 @@ export * from './actions/pick-campaigns';
 export * from './actions/refresh-clock';
 export * from './actions/register-campaigns';
 export * from './actions/refresh-code';
+export * from './actions/refresh-records';
 export * from './actions/remove-plan';
 export * from './actions/run-scheduled-plan';
 export * from './actions/save-identity';

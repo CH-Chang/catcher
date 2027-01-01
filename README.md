@@ -43,9 +43,9 @@ pnpm dev
 | | 從裝置直接連線 | 由伺服器代為連線 |
 |---|---|---|
 | 網頁 | 不行，瀏覽器會擋下跨網站的連線 | 可以 |
-| Android App | 可以 | 還沒開放，要先有 App 的 Google 登入 |
+| Android App | 可以，不用登入 | 還沒開放 |
 
-第一次開啟時選擇，之後在個人設定更改。
+網頁第一次開啟時選擇，之後在個人設定更改。App 目前固定從裝置直接連線。
 
 ## Android App
 
@@ -58,7 +58,12 @@ pnpm dev
 | `pnpm --filter @catcher/mobile run open` | 用 Android Studio 開啟 |
 | `pnpm --filter @catcher/mobile run release` | 打包正式版 APK 與 AAB |
 
-正式版用環境變數 `ANDROID_KEYSTORE_FILE`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 簽章。GitHub Actions 的 `Android` 也會打包，正式版需要 secrets `ANDROID_KEYSTORE`（keystore 檔的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`。
+### 發布
+
+1. 第一次發布前執行 `node apps/mobile/scripts/create-keystore.mjs`，產生簽章金鑰並存進 GitHub secrets。金鑰留在 `~/.catcher`，請備份，遺失後就不能更新已安裝的 App。
+2. 推送 `v1.0.0` 這樣的 tag，GitHub Actions 會打包、簽章並發布到 Releases。
+
+手動執行 `Android` 可以取得測試用 APK。
 
 ## 登錄流程
 
@@ -88,15 +93,16 @@ Android App 由 `CodeReaderPlugin` 用 Java 執行同一個模型，不受 `CODE
 
 ### 背景登錄
 
-等待開放、讀取活動與送出都在 `packages/core/src/usecases`，不依賴畫面。目前網頁與 App 都只有提醒；App 補上背景服務並實作 `Platform` 的 `scheduler`，就能在背景登錄：
+App 在個人設定開啟「背景登錄」後，沒打開也會在開放時登錄：
 
-| 接口 | App 要做的事 |
-|---|---|
-| `sync(wakeUps)` | 活動有變動時呼叫，用系統排程取代原有的喚醒時間 |
-| `sleep(milliseconds, signal)` | 用系統的計時等待，網頁沿用 `setTimeout` |
-| `askCode(request)` | 用通知請使用者輸入驗證碼，沒有回覆就回傳 `null` |
+1. `Schedule` 把每個活動的開放時間交給系統鬧鐘，平常不執行任何程式。
+2. 開放前幾分鐘 `RegistrationService` 以前景服務啟動，載入沒有畫面的 `background.html`，執行 `runScheduledPlan`。
+3. 需要驗證碼時，用通知顯示圖片並讓使用者直接回覆。不用驗證碼的銀行會直接完成。
+4. 時間一到送出，用通知告知結果，服務隨即結束。
 
-系統喚醒後呼叫 `configurePlatform` 與 `runScheduledPlan({ planId, opensAt })`。不用驗證碼的銀行會直接完成；需要使用者處理時改發通知。
+網頁只有提醒，登錄時頁面要開著。
+
+身分資料、時刻表、紀錄與排程都用 Android Keystore 裡的 AES-256-GCM 金鑰加密，金鑰不會離開 Keystore，App 也不參與系統備份。
 
 ## 銀行
 

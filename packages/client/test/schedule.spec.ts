@@ -72,7 +72,7 @@ it('registers without any screen and schedules the next time', async () => {
   expect(useCatcher.getState().run).toBeNull();
   expect(scheduler.askCode.mock.calls[0][0]).toMatchObject({ plan: { id: 'plan' }, challenge: { length: 4 } });
   expect(submit).toHaveBeenCalledTimes(1);
-  expect(show).toHaveBeenCalledWith('登錄完成', '旅遊');
+  expect(show).toHaveBeenCalledWith('登錄完成', '旅遊', 'plan');
   expect(useCatcher.getState().records).toMatchObject([{ planId: 'plan', outcome: 'registered' }]);
   expect(scheduler.sync.mock.calls.length).toBe(before + 1);
 });

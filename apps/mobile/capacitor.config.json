@@ -1,9 +1,7 @@
 {
+  "loggingBehavior": "none",
   "appId": "app.catcher.register",
   "appName": "CATCHER",
   "webDir": "../web/dist-native",
-  "android": { "minWebViewVersion": 113 },
-  "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_notification", "iconColor": "#e0442a" }
-  }
+  "android": { "minWebViewVersion": 113 }
 }

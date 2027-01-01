@@ -1,18 +1,27 @@
+import { registerPlugin } from '@capacitor/core';
 import { createConnectors } from '@catcher/banks';
 import type { Platform } from '@catcher/client';
-import { createConnections } from '../connections';
-import { createDevicePlatform } from '../device-platform';
-import { bankFetch } from './bank-fetch';
+import { createDevicePlatform, deviceUser } from '../device-platform';
+import { createBankFetch, type SendToBank } from './bank-fetch';
 import { nativeCodeReader } from './native-code-reader';
-import { followReminders, localReminders, reminderScheduler } from './local-reminders';
+import { createSecureStorage, createSecureVault, type SecureStore } from './secure-store';
+import { followNotices, nativeReminders, nativeScheduler } from './native-background';
+
+const secureStore = registerPlugin<SecureStore>('SecureStore');
+const bankHttp = registerPlugin<{ send: SendToBank }>('BankHttp');
 
 export function createNativePlatform(): Platform {
-  void followReminders();
+  followNotices();
+  const device = createDevicePlatform(
+    createConnectors(createBankFetch(bankHttp.send)),
+    createSecureStorage(secureStore),
+    createSecureVault(secureStore),
+  );
   return {
-    ...createDevicePlatform(createConnectors(bankFetch)),
-    connections: createConnections({ server: '伺服器還沒有開放 App 登入。' }),
+    ...device,
+    auth: { ...device.auth, restore: async () => ({ user: deviceUser, method: null }) },
     ...nativeCodeReader,
-    reminders: localReminders,
-    scheduler: reminderScheduler,
+    reminders: nativeReminders,
+    scheduler: nativeScheduler,
   };
 }

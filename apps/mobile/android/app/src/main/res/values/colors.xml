@@ -2,4 +2,5 @@
 <resources>
     <color name="icon">#fdfdfb</color>
     <color name="canvas">#fdfdfb</color>
+    <color name="accent">#e0442a</color>
 </resources>

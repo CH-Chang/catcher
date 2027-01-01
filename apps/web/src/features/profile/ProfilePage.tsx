@@ -17,8 +17,14 @@ const reminderNotes: Record<ReminderState, string> = {
   unsupported: '目前的環境不支援推播。iPhone 請先把網站加入主畫面。',
 };
 
+const backgroundNotes: Record<ReminderState, string> = {
+  ...reminderNotes,
+  on: '開放時間到了會自動登錄。需要驗證碼時會先用通知請你輸入。',
+  off: '開啟後，不用打開 App 也會在開放時自動登錄。',
+};
+
 export function ProfilePage() {
-  const { connection, reminders, user } = useCatcher();
+  const { connection, method, reminders, runsInBackground, unavailable, user } = useCatcher();
   const theme = useTheme((state) => state.theme);
   const [leaving, setLeaving] = useState(false);
   const toggling = usePending('toggle-reminders');
@@ -28,13 +34,18 @@ export function ProfilePage() {
       <PageTitle>個人設定</PageTitle>
       <div className="stagger divide-y divide-line border-t-2 border-b border-t-ink border-b-line">
         <IdentitySection />
-        <ProfileRow title="連線方式" note="查詢活動與登錄時，怎麼連到銀行。">
-          <ConnectionChoice value={connection} onChange={chooseConnection} />
-        </ProfileRow>
-        <ProfileRow title="開放提醒" note={reminderNotes[reminders]}>
+        {unavailable && (
+          <ProfileRow title="連線方式" note="查詢活動與登錄時，怎麼連到銀行。">
+            <ConnectionChoice value={connection} onChange={chooseConnection} />
+          </ProfileRow>
+        )}
+        <ProfileRow
+          title={runsInBackground ? '背景登錄' : '開放提醒'}
+          note={(runsInBackground ? backgroundNotes : reminderNotes)[reminders]}
+        >
           <div className="md:justify-self-end">
             <Switch
-              label="開放提醒"
+              label={runsInBackground ? '背景登錄' : '開放提醒'}
               checked={reminders === 'on'}
               disabled={toggling || reminders === 'blocked' || reminders === 'unsupported'}
               onChange={toggleReminders}
@@ -54,11 +65,13 @@ export function ProfilePage() {
             ]}
           />
         </ProfileRow>
-        <ProfileRow title={user?.name || '帳號'} note={user?.email ?? ''}>
-          <Button onClick={() => setLeaving(true)} className="justify-self-start md:justify-self-end">
-            登出
-          </Button>
-        </ProfileRow>
+        {method && (
+          <ProfileRow title={user?.name || '帳號'} note={user?.email ?? ''}>
+            <Button onClick={() => setLeaving(true)} className="justify-self-start md:justify-self-end">
+              登出
+            </Button>
+          </ProfileRow>
+        )}
       </div>
       <ConfirmDialog
         open={leaving}

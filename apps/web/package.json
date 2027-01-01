@@ -8,13 +8,12 @@
     "dev:server:ai": "vite --mode server",
     "build": "vite build --mode server",
     "build:e2e": "vite build --mode e2e --outDir dist-browser",
-    "build:native": "vite build --mode native --outDir dist-native",
+    "build:native": "vite build --config vite.native.config.ts --mode native --outDir dist-native",
     "typecheck": "tsc",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.1",
-    "@capacitor/local-notifications": "^9.0.1",
     "@catcher/banks": "workspace:*",
     "@catcher/client": "workspace:*",
     "@catcher/core": "workspace:*",

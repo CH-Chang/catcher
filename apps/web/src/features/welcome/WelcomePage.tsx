@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { ConnectionChoice } from '../../ui/ConnectionChoice';
 
 export function WelcomePage() {
-  const unavailable = useCatcher((state) => state.unavailable);
+  const unavailable = useCatcher((state) => state.unavailable) ?? {};
   const [connection, setConnection] = useState<Connection>('device' in unavailable ? 'server' : 'device');
   return (
     <main className="enter mx-auto grid min-h-dvh max-w-md content-center px-6 py-12">

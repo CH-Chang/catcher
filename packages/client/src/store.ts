@@ -51,7 +51,7 @@ export interface CatcherState {
   status: 'loading' | 'signed-out' | 'signed-in' | 'failed';
   method: SignInMethod | null;
   connection: Connection | null;
-  unavailable: Partial<Record<Connection, string>>;
+  unavailable: Partial<Record<Connection, string>> | null;
   user: User | null;
   banks: Bank[];
   plans: Plan[];
@@ -60,6 +60,7 @@ export interface CatcherState {
   catalogs: Record<string, Campaign[]>;
   draft: PlanInput | null;
   reminders: ReminderState;
+  runsInBackground: boolean;
   run: Run | null;
   pending: ReadonlySet<string>;
   toast: Toast | null;
@@ -82,8 +83,9 @@ export const useCatcher = create<CatcherState>()(() => ({
   status: 'loading',
   method: null,
   connection: null,
-  unavailable: {},
+  unavailable: null,
   reminders: 'off',
+  runsInBackground: false,
   pending: new Set<string>(),
   toast: null,
   clock: { offset: 0, accuracy: null },

@@ -17,6 +17,7 @@ export interface CodeRequest {
   plan: Plan;
   challenge: Challenge;
   campaign?: Campaign;
+  signal?: AbortSignal;
 }
 
 export interface Scheduler {
@@ -28,7 +29,7 @@ export interface Scheduler {
 export interface Platform {
   gateway: Gateway;
   auth: {
-    restore(): Promise<{ user: User | null; method: SignInMethod }>;
+    restore(): Promise<{ user: User | null; method: SignInMethod | null }>;
     signIn(credential: string): Promise<User>;
     signOut(): Promise<void>;
   };
@@ -41,9 +42,9 @@ export interface Platform {
     read(): Promise<ReminderState>;
     enable(): Promise<ReminderState>;
     disable(): Promise<ReminderState>;
-    show(title: string, body: string): void;
+    show(title: string, body: string, planId?: string): void;
   };
-  connections: {
+  connections?: {
     unavailable: Partial<Record<Connection, string>>;
     read(): Connection | null;
     choose(connection: Connection): void;

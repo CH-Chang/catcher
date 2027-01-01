@@ -1,5 +1,5 @@
 import type { Plan } from './plan';
-import { nextOpening, nextReminder } from './schedule';
+import { nextOpening } from './schedule';
 
 export interface WakeUp {
   planId: string;
@@ -9,8 +9,7 @@ export interface WakeUp {
 }
 
 export const planWakeUps = (plans: Plan[], now: Date): WakeUp[] =>
-  plans.flatMap((plan) => {
-    const wakeAt = nextReminder(plan, now);
-    const opensAt = wakeAt && nextOpening(plan.opening, wakeAt);
-    return opensAt ? [{ planId: plan.id, name: plan.name, wakeAt, opensAt }] : [];
+  plans.flatMap(({ id, name, opening, remindMinutes }) => {
+    const opensAt = nextOpening(opening, now);
+    return opensAt ? [{ planId: id, name, wakeAt: new Date(opensAt.getTime() - remindMinutes * 60_000), opensAt }] : [];
   });

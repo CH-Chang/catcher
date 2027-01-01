@@ -104,8 +104,8 @@ it('plans when the device should wake up', () => {
     {
       planId: 'plan',
       name: '旅遊',
-      wakeAt: new Date('2027-02-10T14:55:00+08:00'),
-      opensAt: new Date('2027-02-10T15:00:00+08:00'),
+      wakeAt: new Date('2027-01-10T14:55:00+08:00'),
+      opensAt: new Date('2027-01-10T15:00:00+08:00'),
     },
   ]);
 });
