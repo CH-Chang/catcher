@@ -133,7 +133,7 @@ test('keeps, edits, and removes a monthly plan', async ({ page }) => {
 test('rejects an invalid identity and keeps a valid one encrypted', async ({ page }) => {
   await page.getByRole('link', { name: '個人設定' }).click();
   await page.getByLabel('身分證字號').fill('A123456788');
-  await page.getByLabel('出生年月日').fill('19900731');
+  await page.getByRole('textbox', { name: '出生年月日' }).fill('19900731');
   await page.getByRole('button', { name: '儲存' }).click();
   await expect(page.getByRole('status')).toContainText('身分證字號不正確');
 
@@ -146,6 +146,19 @@ test('rejects an invalid identity and keeps a valid one encrypted', async ({ pag
   await expect(page.getByText('A123456789')).toBeVisible();
   await expect(page.getByText('1990/07/31')).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A123456789');
+});
+
+test('picks the birthday from the date wheels', async ({ page }) => {
+  await page.getByRole('link', { name: '個人設定' }).click();
+  await page.getByRole('button', { name: '選擇出生年月日' }).click();
+  const picker = page.getByRole('dialog', { name: '出生年月日' });
+  await picker.getByRole('option', { name: '1991 年' }).click();
+  await picker.getByRole('option', { name: '2 月', exact: true }).click();
+  await picker.getByRole('listbox', { name: '日' }).press('End');
+  await expect(picker.getByRole('option', { name: '28 日' })).toHaveAttribute('aria-selected', 'true');
+  await picker.getByRole('button', { name: '完成' }).click();
+  await expect(picker).toBeHidden();
+  await expect(page.getByRole('textbox', { name: '出生年月日' })).toHaveValue('1991/02/28');
 });
 
 test('selects an option with the keyboard', async ({ page }) => {

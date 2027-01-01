@@ -16,7 +16,7 @@ export async function addPlan(page: Page, name: string, fill?: () => Promise<voi
 
 export async function fillIdentity(page: Page) {
   await page.getByLabel('身分證字號').fill('a123456789');
-  await page.getByLabel('出生年月日').fill('19900731');
+  await page.getByRole('textbox', { name: '出生年月日' }).fill('19900731');
 }
 
 export async function readCode(page: Page) {

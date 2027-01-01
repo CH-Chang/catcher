@@ -1,5 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { placePanel } from './place-panel';
+import { useCloseOnScroll } from './use-close-on-scroll';
 
 export interface SelectOption<Value> {
   value: Value;
@@ -16,7 +18,6 @@ interface SelectProps<Value> {
   'aria-describedby'?: string;
 }
 
-const gap = 6;
 const panelHeight = 288;
 
 export function Select<Value extends string | number>({ options, value, onChange, ...props }: SelectProps<Value>) {
@@ -32,28 +33,7 @@ export function Select<Value extends string | number>({ options, value, onChange
     panel.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
   }, [open, active]);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: Event) => {
-      if (!panel.current?.contains(event.target as Node)) panel.current?.hidePopover();
-    };
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [open]);
-
-  const place = () => {
-    const { left, top, bottom, width } = trigger.current!.getBoundingClientRect();
-    const { style } = panel.current!;
-    const height = Math.min(panelHeight, options.length * 44 + 10);
-    const fitsBelow = bottom + gap + height < innerHeight || top < height;
-    style.left = `${left}px`;
-    style.minWidth = `${width}px`;
-    style.top = `${fitsBelow ? bottom + gap : top - gap - height}px`;
-  };
+  useCloseOnScroll(open, panel);
 
   const choose = (index: number) => {
     panel.current?.hidePopover();
@@ -111,7 +91,7 @@ export function Select<Value extends string | number>({ options, value, onChange
         role="listbox"
         onBeforeToggle={(event) => {
           if (event.newState !== 'open') return;
-          place();
+          placePanel(trigger.current!, panel.current!, Math.min(panelHeight, options.length * 44 + 10));
           setActive(Math.max(selected, 0));
         }}
         onToggle={(event) => setOpen(event.newState === 'open')}

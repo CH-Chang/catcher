@@ -1,0 +1,51 @@
+.date-wheel {
+  position: relative;
+  height: 220px;
+}
+
+.date-wheel::before {
+  content: '';
+  position: absolute;
+  inset: 88px 0;
+  border-block: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  pointer-events: none;
+}
+
+.wheel-column {
+  height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 88px;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 35% 65%, transparent);
+}
+
+.wheel-column::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-option {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font: 500 1.125rem var(--font-figure);
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition:
+    color 180ms,
+    scale 320ms var(--glide);
+}
+
+.wheel-option:hover {
+  color: var(--ink);
+}
+
+.wheel-option[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  scale: 1.2;
+}
