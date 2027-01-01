@@ -5,11 +5,10 @@ import { ArrowUpRight, Plus, RefreshCw } from 'lucide-react';
 import { Button, buttonClass } from '../../ui/Button';
 import { CampaignBrowser } from '../run/CampaignBrowser';
 import { RunView } from '../run/RunView';
-import { PlanSlat, PresetSlat } from './CampaignSlat';
+import { PlanSlat } from './PlanSlat';
 
 export function BankBoard({ bank }: { bank: Bank }) {
   const plans = useCatcher((state) => state.plans).filter(({ bankId }) => bankId === bank.id);
-  const presets = bank.presets?.filter(({ name }) => !plans.some((plan) => plan.name === name)) ?? [];
   return (
     <section aria-label={`${bank.name}的活動`} className="mt-8">
       <div className="enter mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -34,10 +33,7 @@ export function BankBoard({ bank }: { bank: Bank }) {
         {plans.map((plan) => (
           <PlanSlat key={plan.id} plan={plan} />
         ))}
-        {presets.map((preset) => (
-          <PresetSlat key={preset.name} bankId={bank.id} preset={preset} />
-        ))}
-        {!bank.assisted && plans.length + presets.length === 0 && (
+        {!bank.assisted && plans.length === 0 && (
           <li className="bg-ink/5 px-4 py-6 sm:px-6">
             <p className="text-lg font-bold">還沒有加入活動</p>
             <p className="mt-1 text-muted">這家銀行還不能在這裡查詢。到官方頁面找到活動後，用「新增提醒」加進時刻表。</p>

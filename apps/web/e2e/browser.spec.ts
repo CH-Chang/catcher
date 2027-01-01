@@ -82,7 +82,7 @@ test('adds a well-known campaign from its preset', async ({ page }) => {
   await expect(page.getByRole('listitem').filter({ hasText: 'My樂卡行動支付加碼' })).toBeVisible();
 });
 
-test('turns the bank wheel and adds a well-known campaign', async ({ page }) => {
+test('turns the bank wheel and adds a reminder for that bank', async ({ page }) => {
   await page.getByRole('link', { name: '銀行', exact: true }).click();
   const wheel = page.getByRole('radiogroup', { name: '選擇銀行' });
   await expect(async () => {
@@ -93,7 +93,10 @@ test('turns the bank wheel and adds a well-known campaign', async ({ page }) => 
   await expect(page.getByRole('region', { name: '凱基銀行的活動' })).toBeHidden();
   await page.keyboard.press('ArrowLeft');
   const board = page.getByRole('region', { name: '凱基銀行的活動' });
-  await board.getByRole('button', { name: '加入魔BUY卡行動支付加碼' }).click();
+  await expect(board).not.toContainText('魔BUY');
+  await board.getByRole('button', { name: '新增提醒' }).click();
+  await page.getByRole('button', { name: '魔BUY卡行動支付加碼' }).click();
+  await page.getByRole('button', { name: '加入時刻表' }).click();
   await expect(board).toContainText('已在時刻表');
   await page.getByRole('link', { name: '時刻表' }).click();
   await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: '魔BUY卡行動支付加碼' })).toHaveCount(1);
