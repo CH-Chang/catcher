@@ -72,7 +72,7 @@ function LiveCampaigns({ bank }: { bank: Bank }) {
         </div>
       )}
       {campaigns && !(run && outcomePhases.has(run.phase)) && (
-        <CampaignBrowser bankId={bank.id} campaigns={campaigns} canSubmit={run?.phase === 'browsing'} />
+        <CampaignBrowser bank={bank} campaigns={campaigns} />
       )}
       {!run && campaigns && (
         <div className="enter mt-4 flex justify-end">

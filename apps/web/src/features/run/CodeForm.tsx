@@ -10,9 +10,10 @@ interface CodeFormProps {
   challenge: Challenge;
   message: string;
   suggestion: string;
+  queued: number;
 }
 
-export function CodeForm({ challenge, message, suggestion }: CodeFormProps) {
+export function CodeForm({ challenge, message, suggestion, queued }: CodeFormProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const code = typed ?? suggestion;
   const now = useNow();
@@ -56,7 +57,8 @@ export function CodeForm({ challenge, message, suggestion }: CodeFormProps) {
         className={`field h-16 text-center font-figure text-3xl font-bold tracking-[0.5em] tabular-nums ${message ? 'shake' : ''}`}
       />
       <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
-        {message || '輸入完會自動送出，並視為同意銀行的活動辦法與個資告知事項。'}
+        {message ||
+          `輸入完會自動${queued ? `登錄 ${queued} 個活動` : '送出'}，並視為同意銀行的活動辦法與個資告知事項。`}
       </p>
       <div className="mt-6 flex items-center justify-between">
         <span className="text-sm text-muted tabular-nums">{formatRemaining(remaining)} 後更換驗證碼</span>

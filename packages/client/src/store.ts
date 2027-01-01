@@ -29,6 +29,7 @@ export interface Run {
   suggestedCode: string;
   opensAt: Date | null;
   campaigns: Campaign[];
+  queued: ReadonlySet<string>;
   submitted: Campaign[];
   outcome: Outcome | null;
 }

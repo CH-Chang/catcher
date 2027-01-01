@@ -164,6 +164,22 @@ test('repeats every campaign that matches a pattern', async ({ page }) => {
   await expect(page.getByRole('region', { name: '篩選結果' })).toContainText('會登錄 2 個');
 });
 
+test('registers the picked campaigns after returning to a listed bank', async ({ page }) => {
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await enterCode(page);
+  await expect(page.getByRole('button', { name: '現在登錄 4 個' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('link', { name: '紀錄' }).click();
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  await page.getByText('指定網購滿額贈').click();
+  await page.getByRole('button', { name: '現在登錄 1 個' }).click();
+  await expect(page.getByText('輸入完會自動登錄 1 個活動')).toBeVisible({ timeout: 15_000 });
+  await enterCode(page);
+  await expect(page.getByRole('heading', { name: '登錄完成' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: '指定網購滿額贈' })).toBeVisible();
+});
+
 test('schedules an upcoming campaign at its own opening time', async ({ page }) => {
   await page.getByRole('link', { name: '銀行', exact: true }).click();
   await fillIdentity(page);

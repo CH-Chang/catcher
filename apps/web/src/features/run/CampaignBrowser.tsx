@@ -1,17 +1,16 @@
-import { currentTime, pickCampaigns, submitSelection } from '@catcher/client';
-import { canRegister, isPattern, selectCampaigns, withoutConflicts, type Campaign } from '@catcher/core';
+import { currentTime, pickCampaigns, registerCampaigns } from '@catcher/client';
+import { canRegister, isPattern, selectCampaigns, withoutConflicts, type Bank, type Campaign } from '@catcher/core';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/Field';
 import { CampaignList, NoCampaigns } from './CampaignList';
 
 interface CampaignBrowserProps {
-  bankId: string;
+  bank: Bank;
   campaigns: Campaign[];
-  canSubmit?: boolean;
 }
 
-export function CampaignBrowser({ bankId, campaigns, canSubmit = false }: CampaignBrowserProps) {
+export function CampaignBrowser({ bank, campaigns }: CampaignBrowserProps) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [pattern, setPattern] = useState('');
   if (!campaigns.length) return <NoCampaigns />;
@@ -23,6 +22,12 @@ export function CampaignBrowser({ bankId, campaigns, canSubmit = false }: Campai
   const sharesOpening = new Set(picked.map(({ opensAt }) => opensAt)).size < 2;
   const registered = visible.filter((campaign) => campaign.registered);
   const scope = picked.length ? `勾選的 ${picked.length} 個` : pattern ? '符合篩選的' : '全部';
+
+  const register = () => {
+    void registerCampaigns(bank, remaining);
+    document.getElementById('code')?.focus();
+  };
+
   return (
     <div>
       <h3 className="mb-4 text-xl font-bold">目前有 {campaigns.length} 個活動</h3>
@@ -43,12 +48,10 @@ export function CampaignBrowser({ bankId, campaigns, canSubmit = false }: Campai
       )}
       {!visible.length && <p className="py-4 text-muted">沒有名稱符合的活動</p>}
       <div className="mt-5 flex flex-wrap justify-end gap-2 *:flex-1 sm:*:flex-none">
-        {canSubmit && (
-          <Button disabled={!isValid || !remaining.length} onClick={() => submitSelection(remaining)}>
-            現在登錄 {remaining.length} 個
-          </Button>
-        )}
-        <Button variant="primary" disabled={!isValid || !sharesOpening} onClick={() => pickCampaigns(bankId, picked, pattern)}>
+        <Button disabled={!isValid || !remaining.length} onClick={register}>
+          現在登錄 {remaining.length} 個
+        </Button>
+        <Button variant="primary" disabled={!isValid || !sharesOpening} onClick={() => pickCampaigns(bank.id, picked, pattern)}>
           {scope}設為例行活動
         </Button>
       </div>

@@ -48,6 +48,7 @@ export function openRun(plan: Plan, purpose: RunPurpose) {
       suggestedCode: '',
       opensAt: null,
       campaigns: [],
+      queued: new Set(),
       submitted: [],
       outcome: null,
     },
@@ -105,7 +106,7 @@ export async function verifyCode(signal: AbortSignal, code: string) {
   );
   patchRun(verified);
   useCatcher.setState(({ catalogs }) => ({ catalogs: { ...catalogs, [plan.bankId]: verified.campaigns } }));
-  if (purpose === 'browse') return patchRun({ phase: 'browsing' });
+  if (purpose === 'browse') return submitQueued(signal);
   await refreshClock();
   signal.throwIfAborted();
   const now = currentTime();
@@ -114,6 +115,13 @@ export async function verifyCode(signal: AbortSignal, code: string) {
   patchRun({ phase: 'waiting', opensAt });
   await holdSession(signal, opensAt.getTime());
   await chooseCampaigns(signal, await listOpenedCampaigns(signal));
+}
+
+export async function submitQueued(signal: AbortSignal) {
+  const { campaigns, queued } = currentRun();
+  const ready = campaigns.filter((campaign) => queued.has(campaign.id) && canRegister(campaign, currentTime()));
+  if (ready.length) return submitCampaigns(signal, ready);
+  patchRun({ phase: 'browsing' });
 }
 
 async function holdSession(signal: AbortSignal, until: number) {

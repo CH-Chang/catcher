@@ -18,6 +18,7 @@ import {
   editPlan,
   pickCampaigns,
   refreshClock,
+  registerCampaigns,
   startApp,
   startRun,
   submitCode,
@@ -155,6 +156,18 @@ describe('registration run', () => {
     pickCampaigns(bank.id, [campaigns[0]]);
     expect(run()).toBeNull();
     expect(useCatcher.getState().draft).toMatchObject({ bankId: bank.id, name: campaigns[0].name });
+  });
+
+  it('registers the picked campaigns as soon as the code is accepted', async () => {
+    closeEditor();
+    await registerCampaigns({ ...bank, assisted: true }, [campaigns[1]]);
+    expect(run()?.phase).toBe('code');
+    connector.verify.mockRejectedValueOnce(new CatcherError('code-rejected', ''));
+    await submitCode('0000');
+    expect(connector.submit).not.toHaveBeenCalled();
+    await submitCode('1234');
+    expect(connector.submit).toHaveBeenCalledExactlyOnceWith('s', ['2']);
+    expect(run()?.phase).toBe('done');
   });
 
   it('suggests the code from the platform without submitting it', async () => {
