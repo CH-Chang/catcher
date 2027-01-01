@@ -50,6 +50,18 @@ React Native 沿用 `packages/client`，實作 `packages/client/src/platform.ts`
 
 身分證字號與生日加密存在使用者的裝置，登錄時經由 Worker 轉送給銀行，不會寫入資料庫或紀錄檔。
 
+### 背景登錄
+
+等待開放、讀取活動與送出都在 `packages/core/src/usecases`，不依賴畫面。網頁目前只有提醒；手機 App 實作 `Platform` 的 `scheduler` 就能在背景登錄：
+
+| 接口 | App 要做的事 |
+|---|---|
+| `sync(wakeUps)` | 活動有變動時呼叫，用系統排程取代原有的喚醒時間 |
+| `sleep(milliseconds, signal)` | 用系統的計時等待，網頁沿用 `setTimeout` |
+| `askCode(request)` | 用通知請使用者輸入驗證碼，沒有回覆就回傳 `null` |
+
+系統喚醒後呼叫 `configurePlatform` 與 `runScheduledPlan({ planId, opensAt })`。不用驗證碼的銀行會直接完成；需要使用者處理時改發通知。
+
 ## 銀行
 
 | 方式 | 銀行 |

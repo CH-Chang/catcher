@@ -29,3 +29,7 @@ export interface Campaign {
 }
 
 export type Outcome = 'registered' | 'full' | 'unconfirmed';
+
+export interface Submission extends Campaign {
+  outcome: Outcome;
+}

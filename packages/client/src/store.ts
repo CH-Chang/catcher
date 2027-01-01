@@ -1,4 +1,4 @@
-import type { Bank, Campaign, Challenge, Identity, Outcome, Plan, PlanInput, RegistrationRecord } from '@catcher/core';
+import type { Bank, Campaign, Challenge, Identity, Outcome, Plan, PlanInput, RegistrationRecord, Submission } from '@catcher/core';
 import { create } from 'zustand';
 import type { ReminderState, SignInMethod, User } from './platform';
 
@@ -16,10 +16,6 @@ export type RunPhase =
   | 'failed';
 
 export type RunPurpose = 'register' | 'browse';
-
-export interface Submission extends Campaign {
-  outcome: Outcome;
-}
 
 export interface Run {
   plan: Plan;

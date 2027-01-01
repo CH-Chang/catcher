@@ -1,4 +1,4 @@
-import type { Gateway, Identity } from '@catcher/core';
+import type { Campaign, Challenge, Gateway, Identity, Plan, WakeUp } from '@catcher/core';
 
 export interface User {
   id: string;
@@ -10,6 +10,18 @@ export interface User {
 export type SignInMethod = { type: 'google'; clientId: string } | { type: 'device' };
 
 export type ReminderState = 'unsupported' | 'blocked' | 'off' | 'on';
+
+export interface CodeRequest {
+  plan: Plan;
+  challenge: Challenge;
+  campaign?: Campaign;
+}
+
+export interface Scheduler {
+  sync(wakeUps: WakeUp[]): Promise<void>;
+  sleep(milliseconds: number, signal?: AbortSignal): Promise<void>;
+  askCode(request: CodeRequest): Promise<string | null>;
+}
 
 export interface Platform {
   gateway: Gateway;
@@ -29,6 +41,7 @@ export interface Platform {
     disable(): Promise<ReminderState>;
     show(title: string, body: string): void;
   };
+  scheduler?: Scheduler;
   readCode?(image: string): Promise<string>;
 }
 

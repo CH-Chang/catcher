@@ -1,27 +1,28 @@
 import {
+  attempt,
   canRegister,
+  holdSession,
+  listOpenedCampaigns,
   nextOpening,
-  retryDelay,
   selectCampaigns,
   sleep,
   toCatcherError,
   withoutConflicts,
-  withRetry,
   type Campaign,
   type Challenge,
   type Outcome,
   type Plan,
+  type RunHost,
+  type Submission,
 } from '@catcher/core';
 import { refreshClock } from './actions/refresh-clock';
 import { currentTime } from './clock';
 import { showToast } from './feedback';
 import { platform } from './platform';
-import { useCatcher, type Run, type RunPhase, type RunPurpose, type Submission } from './store';
+import { recordSubmissions } from './record-submissions';
+import { useCatcher, type Run, type RunPhase, type RunPurpose } from './store';
 
 const longestWait = 15 * 60_000;
-const listingAttempts = 6;
-const keepAliveInterval = 90_000;
-const quietTime = 20_000;
 
 let controller = new AbortController();
 
@@ -79,11 +80,17 @@ export async function guardRun(task: (signal: AbortSignal) => Promise<void>) {
   }
 }
 
-async function step<T>(phase: RunPhase, signal: AbortSignal, task: () => Promise<T>) {
+const createHost = (signal: AbortSignal): RunHost => ({
+  registration: platform().gateway.registration,
+  now: currentTime,
+  sleep: platform().scheduler?.sleep ?? sleep,
+  signal,
+  onRetry: (count) => !signal.aborted && patchRun({ attempt: count }),
+});
+
+function step<T>(phase: RunPhase, signal: AbortSignal, task: () => Promise<T>) {
   patchRun({ phase, attempt: 1 });
-  const result = await withRetry(task, { signal, onRetry: (attempt) => !signal.aborted && patchRun({ attempt }) });
-  signal.throwIfAborted();
-  return result;
+  return attempt(createHost(signal), task);
 }
 
 export async function requestCode(signal: AbortSignal, message = ''): Promise<void> {
@@ -133,8 +140,12 @@ async function verifyCode(signal: AbortSignal, code: string) {
   const opensAt = nextOpening(plan.opening, new Date(now));
   if (!opensAt || opensAt.getTime() - now > longestWait) return chooseCampaigns(signal, verified.campaigns);
   patchRun({ phase: 'waiting', opensAt });
-  await holdSession(signal, opensAt.getTime());
-  await chooseCampaigns(signal, await listOpenedCampaigns(signal));
+  const host = createHost(signal);
+  const held = await holdSession(host, plan, verified, opensAt.getTime());
+  patchRun({ phase: 'listing', attempt: 1, session: held.session });
+  const listing = await listOpenedCampaigns(host, plan, held.session);
+  patchRun(listing);
+  await chooseCampaigns(signal, listing.campaigns);
 }
 
 export async function submitQueued(signal: AbortSignal) {
@@ -142,37 +153,6 @@ export async function submitQueued(signal: AbortSignal) {
   const ready = campaigns.filter((campaign) => queued.has(campaign.id) && canRegister(campaign, currentTime()));
   if (ready.length) return submitCampaigns(signal, ready);
   patchRun({ phase: 'browsing' });
-}
-
-async function holdSession(signal: AbortSignal, until: number) {
-  while (currentTime() < until) {
-    await sleep(Math.min(keepAliveInterval, until - currentTime()), signal);
-    if (until - currentTime() > quietTime) await keepSessionAlive(signal);
-  }
-}
-
-async function keepSessionAlive(signal: AbortSignal) {
-  const { plan, session } = currentRun();
-  try {
-    const listed = await platform().gateway.registration.listCampaigns(plan.bankId, session);
-    signal.throwIfAborted();
-    patchRun(listed);
-  } catch (error) {
-    if (signal.aborted || !toCatcherError(error).retryable) throw error;
-  }
-}
-
-async function listOpenedCampaigns(signal: AbortSignal) {
-  const { plan } = currentRun();
-  for (let attempt = 1; ; attempt += 1) {
-    const listed = await step('listing', signal, () =>
-      platform().gateway.registration.listCampaigns(plan.bankId, currentRun().session),
-    );
-    patchRun(listed);
-    const isReady = selectCampaigns(listed.campaigns, plan.filter).some((campaign) => canRegister(campaign, currentTime()));
-    if (isReady || attempt === listingAttempts) return listed.campaigns;
-    await sleep(retryDelay(attempt), signal);
-  }
 }
 
 async function chooseCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
@@ -245,13 +225,9 @@ function finishRun(submitted: Submission[]) {
 }
 
 async function saveRecords(submitted: Submission[]) {
-  if (!submitted.length) return;
   const { plan } = currentRun();
   try {
-    const added = await platform().gateway.records.add(
-      submitted.map(({ name, outcome }) => ({ planId: plan.id, bankId: plan.bankId, campaignName: name, outcome })),
-    );
-    useCatcher.setState(({ records }) => ({ records: [...added, ...records] }));
+    await recordSubmissions(plan, submitted);
   } catch {
     showToast('error', '登錄已送出，但紀錄沒有存下來');
   }

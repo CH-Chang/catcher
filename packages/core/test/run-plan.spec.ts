@@ -1,0 +1,111 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CatcherError, planWakeUps, runPlan, type Campaign, type Gateway, type Plan, type UnattendedHost } from '../src';
+
+const plan: Plan = {
+  id: 'plan',
+  bankId: 'bank',
+  name: '旅遊',
+  filter: { include: '旅遊', exclude: '' },
+  opening: { type: 'monthly', days: [10], time: '15:00' },
+  remindMinutes: 5,
+};
+const opensAt = new Date('2027-01-10T15:00:00+08:00');
+const campaigns: Campaign[] = [
+  { id: '1', name: '旅遊 A', registered: false },
+  { id: '2', name: '旅遊 B', registered: false },
+  { id: '3', name: '保費', registered: false },
+];
+const challenge = { image: '', length: 4, expiresAt: '' };
+
+const registration = {
+  open: vi.fn<Gateway['registration']['open']>(),
+  verify: vi.fn<Gateway['registration']['verify']>(),
+  listCampaigns: vi.fn<Gateway['registration']['listCampaigns']>(),
+  challenge: vi.fn<Gateway['registration']['challenge']>(),
+  submit: vi.fn<Gateway['registration']['submit']>(),
+};
+const askCode = vi.fn<UnattendedHost['askCode']>();
+
+let time: number;
+
+const host = (codePerCampaign = false): UnattendedHost => ({
+  registration,
+  identity: { idNumber: 'A123456789', birthday: '1990-07-31' },
+  codePerCampaign,
+  now: () => time,
+  sleep: async (milliseconds) => {
+    time += milliseconds;
+  },
+  askCode,
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  time = opensAt.getTime() - 5 * 60_000;
+  registration.open.mockResolvedValue({ session: 's', challenge });
+  registration.verify.mockResolvedValue({ session: 's', campaigns });
+  registration.listCampaigns.mockResolvedValue({ session: 's', campaigns });
+  registration.challenge.mockResolvedValue({ session: 's', challenge });
+  registration.submit.mockImplementation(async () => {
+    expect(time).toBeGreaterThanOrEqual(opensAt.getTime());
+    return { session: 's', outcome: 'registered' };
+  });
+  askCode.mockResolvedValue('1234');
+});
+
+describe('unattended run', () => {
+  it('waits on the host timer and submits only after the opening', async () => {
+    const { status, submissions } = await runPlan(plan, opensAt, host());
+    expect(status).toBe('done');
+    expect(submissions.map(({ id, outcome }) => [id, outcome])).toEqual([['1', 'registered'], ['2', 'registered']]);
+    expect(registration.submit).toHaveBeenCalledExactlyOnceWith('bank', 's', ['1', '2'], '');
+  });
+
+  it('still registers when the system woke it up late', async () => {
+    time = opensAt.getTime() + 20 * 60_000;
+    expect((await runPlan(plan, opensAt, host())).status).toBe('done');
+    expect(time).toBe(opensAt.getTime() + 20 * 60_000);
+  });
+
+  it('asks nobody when the bank needs no code', async () => {
+    registration.open.mockResolvedValue({ session: 's', challenge: null });
+    expect((await runPlan(plan, opensAt, host())).status).toBe('done');
+    expect(askCode).not.toHaveBeenCalled();
+  });
+
+  it('hands over to the user when nobody answers or a choice is needed', async () => {
+    askCode.mockResolvedValueOnce(null);
+    expect(await runPlan(plan, opensAt, host())).toEqual({ status: 'needs-user', submissions: [] });
+    const conflicting = campaigns.map((campaign) => ({ ...campaign, exclusiveGroup: 'one' }));
+    registration.listCampaigns.mockResolvedValue({ session: 's', campaigns: conflicting });
+    expect((await runPlan(plan, opensAt, host())).status).toBe('needs-user');
+    expect(registration.submit).not.toHaveBeenCalled();
+  });
+
+  it('asks again after a wrong code, but not forever', async () => {
+    registration.verify.mockRejectedValue(new CatcherError('code-rejected', '驗證碼不正確'));
+    await expect(runPlan(plan, opensAt, host())).rejects.toMatchObject({ code: 'code-rejected' });
+    expect(askCode).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks per campaign and keeps going when one is not allowed', async () => {
+    registration.open.mockResolvedValue({ session: 's', challenge: null });
+    registration.submit.mockRejectedValueOnce(new CatcherError('invalid', '不符合資格'));
+    const { status, submissions } = await runPlan(plan, opensAt, host(true));
+    expect(askCode.mock.calls.map(([, campaign]) => campaign?.id)).toEqual(['1', '2']);
+    expect(status).toBe('needs-user');
+    expect(submissions).toMatchObject([{ id: '2', outcome: 'registered' }]);
+  });
+});
+
+it('plans when the device should wake up', () => {
+  const now = new Date('2027-01-10T14:56:00+08:00');
+  expect(planWakeUps([plan, { ...plan, id: 'always', opening: { type: 'always' } }], now)).toEqual([
+    {
+      planId: 'plan',
+      name: '旅遊',
+      wakeAt: new Date('2027-02-10T14:55:00+08:00'),
+      opensAt: new Date('2027-02-10T15:00:00+08:00'),
+    },
+  ]);
+});
