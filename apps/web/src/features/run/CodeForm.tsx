@@ -11,7 +11,7 @@ interface CodeFormProps {
   challenge: Challenge;
 }
 
-export function CodeForm({ run: { awaiting, message, queued, submitted, suggestedCode }, challenge }: CodeFormProps) {
+export function CodeForm({ run: { autoSubmits, awaiting, message, queued, submitted, suggestedCode }, challenge }: CodeFormProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const code = typed ?? suggestedCode;
   const [campaign] = awaiting;
@@ -23,6 +23,12 @@ export function CodeForm({ run: { awaiting, message, queued, submitted, suggeste
   useEffect(() => {
     if (needsRefresh) void refreshCode();
   }, [needsRefresh]);
+
+  const readyCode = autoSubmits && typed === null ? suggestedCode : '';
+
+  useEffect(() => {
+    if (readyCode) void submitCode(readyCode);
+  }, [readyCode]);
 
   const enter = (value: string) => {
     const next = value.replace(/\W/g, '').slice(0, challenge.length);
@@ -66,7 +72,7 @@ export function CodeForm({ run: { awaiting, message, queued, submitted, suggeste
       />
       <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
         {(message && `${message}，請重新輸入驗證碼`) ||
-          `輸入完會自動${campaign ? '登錄' : queued.size ? `登錄 ${queued.size} 個活動` : '送出'}，並視為同意銀行的活動辦法與個資告知事項。`}
+          `驗證碼填好會自動${campaign ? '登錄' : queued.size ? `登錄 ${queued.size} 個活動` : '送出'}，並視為同意銀行的活動辦法與個資告知事項。`}
       </p>
       <div className="mt-6 flex items-center justify-between">
         <span className="text-sm text-muted tabular-nums">{formatRemaining(remaining)} 後更換驗證碼</span>

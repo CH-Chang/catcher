@@ -194,7 +194,7 @@ test('registers the picked campaigns after returning to a listed bank', async ({
   await page.getByRole('link', { name: '銀行', exact: true }).click();
   await page.getByText('指定網購滿額贈').click();
   await page.getByRole('button', { name: '現在登錄 1 個' }).click();
-  await expect(page.getByText('輸入完會自動登錄 1 個活動')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('驗證碼填好會自動登錄 1 個活動')).toBeVisible({ timeout: 15_000 });
   await enterCode(page);
   await expect(page.getByRole('heading', { name: '登錄完成' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: '指定網購滿額贈' })).toBeVisible();

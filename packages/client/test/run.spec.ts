@@ -18,6 +18,7 @@ import {
   editPlan,
   pickCampaigns,
   refreshClock,
+  refreshCode,
   registerCampaigns,
   startApp,
   startRun,
@@ -117,7 +118,11 @@ describe('registration run', () => {
     await startRun(plan);
     await submitCode('0000');
     expect(connector.open).toHaveBeenCalledTimes(2);
-    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確' });
+    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確', autoSubmits: false });
+    await refreshCode();
+    expect(run()).toMatchObject({ phase: 'code', message: '', autoSubmits: false });
+    await startRun(plan);
+    expect(run()?.autoSubmits).toBe(true);
   });
 
   it('holds the verified session until the opening time', async () => {
