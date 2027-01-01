@@ -39,8 +39,9 @@ type Procedures = {
 };
 
 const procedures: Procedures = {
+  clock: { read: z.tuple([]) },
   banks: { list: z.tuple([]) },
-  plans: { list: z.tuple([]), save: z.tuple([plan]), remove: z.tuple([id]) },
+  plans: { list: z.tuple([]), listUpcoming: z.tuple([]), save: z.tuple([plan]), remove: z.tuple([id]) },
   records: { list: z.tuple([]), add: z.tuple([z.array(record).max(100)]) },
   devices: { save: z.tuple([endpoint]), remove: z.tuple([endpoint]) },
   registration: {

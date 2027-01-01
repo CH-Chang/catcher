@@ -28,6 +28,7 @@ const createGroup = <Group extends GatewayGroup>(group: Group) =>
   });
 
 export const serverGateway: Gateway = {
+  clock: createGroup('clock'),
   banks: createGroup('banks'),
   plans: createGroup('plans'),
   records: createGroup('records'),

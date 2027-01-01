@@ -10,12 +10,9 @@ interface TimetableItemProps {
   onEdit: () => void;
 }
 
-const isSoon = ({ plan, opensAt }: TimetableRow, now: Date) =>
-  opensAt !== null && opensAt.getTime() - now.getTime() <= plan.remindMinutes * 60_000;
-
 export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
-  const { plan, bank, status, opensAt } = row;
-  const canRegister = status === 'open' || (status === 'waiting' && isSoon(row, now));
+  const { plan, bank, status, opensAt, isSoon } = row;
+  const canRegister = status === 'open' || (status === 'waiting' && isSoon);
   return (
     <li className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[7rem_1fr_auto_auto]">
       <Opening row={row} />

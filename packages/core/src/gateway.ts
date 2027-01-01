@@ -3,11 +3,15 @@ import type { Identity } from './domain/identity';
 import type { Plan, PlanInput, RecordInput, RegistrationRecord } from './domain/plan';
 
 export interface Gateway {
+  clock: {
+    read(): Promise<number>;
+  };
   banks: {
     list(): Promise<Bank[]>;
   };
   plans: {
     list(): Promise<Plan[]>;
+    listUpcoming(): Promise<Plan[]>;
     save(input: PlanInput): Promise<Plan>;
     remove(planId: string): Promise<void>;
   };

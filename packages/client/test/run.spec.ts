@@ -1,4 +1,4 @@
-import { CatcherError, createGateway, noSeal, type BankConnector, type Campaign, type Plan } from '@catcher/core';
+import { CatcherError, createGateway, noSeal, type BankConnector, type Campaign, type Gateway, type Plan } from '@catcher/core';
 import { createKeyValueRepositories, createMemoryStorage } from '@catcher/storage/key-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cancelRun, configurePlatform, startApp, startRun, submitCode, submitSelection, useCatcher } from '../src';
@@ -24,6 +24,8 @@ const connector = {
   submit: vi.fn<BankConnector['submit']>(),
 };
 
+let gateway: Gateway;
+
 const run = () => useCatcher.getState().run;
 
 beforeEach(async () => {
@@ -34,18 +36,19 @@ beforeEach(async () => {
   connector.listCampaigns.mockResolvedValue({ state: 's', campaigns });
   connector.submit.mockResolvedValue({ state: 's', outcome: 'registered' });
   const user = { id: 'user', name: '', email: '', picture: '' };
+  gateway = createGateway(
+    {
+      repositories: createKeyValueRepositories(createMemoryStorage()),
+      banks: [bank],
+      connectors: { bank: connector },
+      seal: noSeal,
+      createId: () => crypto.randomUUID(),
+      now: () => new Date(),
+    },
+    user.id,
+  );
   configurePlatform({
-    gateway: createGateway(
-      {
-        repositories: createKeyValueRepositories(createMemoryStorage()),
-        banks: [bank],
-        connectors: { bank: connector },
-        seal: noSeal,
-        createId: () => crypto.randomUUID(),
-        now: () => new Date(),
-      },
-      user.id,
-    ),
+    gateway,
     auth: {
       restore: async () => ({ user, method: { type: 'device' } }),
       signIn: async () => user,
@@ -93,6 +96,39 @@ describe('registration run', () => {
     await vi.advanceTimersByTimeAsync(2_000);
     await submitted;
     expect(run()?.phase).toBe('done');
+  });
+
+  it('follows the server clock when the device is slow', async () => {
+    vi.spyOn(gateway.clock, 'read').mockImplementation(async () => Date.now() + 60_000);
+    await startRun({ ...plan, opening: { type: 'monthly', days: [10], time: '15:00' } });
+    const submitted = submitCode('1234');
+    await vi.advanceTimersByTimeAsync(119_000);
+    expect(connector.submit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    await submitted;
+    expect(run()?.phase).toBe('done');
+  });
+
+  it('keeps the session alive during a long wait and survives a slow bank', async () => {
+    vi.setSystemTime(new Date('2027-01-10T06:46:00Z'));
+    connector.listCampaigns.mockRejectedValueOnce(new CatcherError('timeout', '逾時'));
+    await startRun({ ...plan, opening: { type: 'monthly', days: [10], time: '15:00' } });
+    const submitted = submitCode('1234');
+    await vi.advanceTimersByTimeAsync(13 * 60_000);
+    expect(run()?.phase).toBe('waiting');
+    expect(connector.listCampaigns.mock.calls.length).toBeGreaterThanOrEqual(8);
+    await vi.advanceTimersByTimeAsync(61_000);
+    await submitted;
+    expect(run()?.phase).toBe('done');
+  });
+
+  it('asks for a new code when the session expires while waiting', async () => {
+    connector.listCampaigns.mockRejectedValueOnce(new CatcherError('session-expired', '與銀行的連線已過期'));
+    await startRun({ ...plan, opening: { type: 'monthly', days: [10], time: '15:00' } });
+    const submitted = submitCode('1234');
+    await vi.advanceTimersByTimeAsync(91_000);
+    await submitted;
+    expect(run()).toMatchObject({ phase: 'code', message: '與銀行的連線已過期，請重新輸入驗證碼' });
   });
 
   it('retries when the bank times out', async () => {

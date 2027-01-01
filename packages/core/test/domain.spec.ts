@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   CatcherError,
   isIdNumber,
+  isOpeningSoon,
   nextOpening,
   nextReminder,
   planProgress,
@@ -37,6 +38,13 @@ describe('schedule', () => {
     const plan = planWith(monthly([10]));
     expect(nextReminder(plan, at('2027-01-10T14:54'))).toEqual(at('2027-01-10T14:55'));
     expect(nextReminder(plan, at('2027-01-10T14:55'))).toEqual(at('2027-02-10T14:55'));
+  });
+
+  it('knows when a plan is inside its reminder window', () => {
+    const plan = planWith(monthly([10]));
+    expect(isOpeningSoon(plan, at('2027-01-10T14:54'))).toBe(false);
+    expect(isOpeningSoon(plan, at('2027-01-10T14:56'))).toBe(true);
+    expect(isOpeningSoon(planWith({ type: 'always' }), at('2027-01-10T14:56'))).toBe(false);
   });
 
   it('tracks the progress of a monthly plan', () => {

@@ -44,6 +44,11 @@ export function nextReminder({ opening, remindMinutes }: Plan, now: Date) {
   return next && new Date(next.getTime() - lead);
 }
 
+export function isOpeningSoon({ opening, remindMinutes }: Plan, now: Date) {
+  const next = nextOpening(opening, now);
+  return next !== null && next.getTime() - now.getTime() <= remindMinutes * minute;
+}
+
 const sameMonth = (a: Date, b: Date) => {
   const [first, second] = [taipeiDate(a), taipeiDate(b)];
   return first.year === second.year && first.month === second.month;

@@ -5,8 +5,11 @@ import { createRecords } from './records';
 import { createRegistration } from './registration';
 
 export function createGateway(dependencies: Dependencies, userId: string): Gateway {
-  const { banks, connectors, repositories } = dependencies;
+  const { banks, connectors, now, repositories } = dependencies;
   return {
+    clock: {
+      read: async () => now().getTime(),
+    },
     banks: {
       list: async () => banks.map((bank) => ({ ...bank, assisted: Object.hasOwn(connectors, bank.id) })),
     },

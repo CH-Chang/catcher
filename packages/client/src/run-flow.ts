@@ -8,12 +8,15 @@ import {
   type Campaign,
   type Plan,
 } from '@catcher/core';
+import { measureClockOffset } from './clock';
 import { showToast } from './feedback';
 import { platform } from './platform';
 import { useCatcher, type Run, type RunPhase } from './store';
 
 const longestWait = 15 * 60_000;
 const listingAttempts = 6;
+const keepAliveInterval = 90_000;
+const quietTime = 20_000;
 
 let controller = new AbortController();
 
@@ -38,6 +41,7 @@ export function openRun(plan: Plan) {
       session: '',
       challenge: null,
       opensAt: null,
+      clockOffset: 0,
       campaigns: [],
       submitted: [],
       outcome: null,
@@ -87,12 +91,32 @@ export async function verifyCode(signal: AbortSignal, code: string) {
     platform().gateway.registration.verify(plan.bankId, session, identity, code),
   );
   patchRun(verified);
-  const opensAt = nextOpening(plan.opening, new Date());
-  const delay = opensAt ? opensAt.getTime() - Date.now() : Infinity;
-  if (delay > longestWait) return chooseCampaigns(signal, verified.campaigns);
-  patchRun({ phase: 'waiting', opensAt });
-  await sleep(delay, signal);
+  const clockOffset = await measureClockOffset();
+  signal.throwIfAborted();
+  const now = Date.now() + clockOffset;
+  const opensAt = nextOpening(plan.opening, new Date(now));
+  if (!opensAt || opensAt.getTime() - now > longestWait) return chooseCampaigns(signal, verified.campaigns);
+  patchRun({ phase: 'waiting', opensAt, clockOffset });
+  await holdSession(signal, opensAt.getTime() - clockOffset);
   await chooseCampaigns(signal, await listOpenedCampaigns(signal));
+}
+
+async function holdSession(signal: AbortSignal, until: number) {
+  while (Date.now() < until) {
+    await sleep(Math.min(keepAliveInterval, until - Date.now()), signal);
+    if (until - Date.now() > quietTime) await keepSessionAlive(signal);
+  }
+}
+
+async function keepSessionAlive(signal: AbortSignal) {
+  const { plan, session } = currentRun();
+  try {
+    const listed = await platform().gateway.registration.listCampaigns(plan.bankId, session);
+    signal.throwIfAborted();
+    patchRun(listed);
+  } catch (error) {
+    if (signal.aborted || !toCatcherError(error).retryable) throw error;
+  }
 }
 
 async function listOpenedCampaigns(signal: AbortSignal) {

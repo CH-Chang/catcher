@@ -22,6 +22,7 @@ export interface Run {
   session: string;
   challenge: Challenge | null;
   opensAt: Date | null;
+  clockOffset: number;
   campaigns: Campaign[];
   submitted: Campaign[];
   outcome: Outcome | null;

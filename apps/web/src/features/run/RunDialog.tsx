@@ -39,7 +39,7 @@ function RunView({ run, bank }: { run: Run; bank: Bank }) {
     case 'code':
       return <CodeForm challenge={run.challenge!} message={run.message} />;
     case 'waiting':
-      return <OpeningCountdown opensAt={run.opensAt!} />;
+      return <OpeningCountdown opensAt={run.opensAt!} clockOffset={run.clockOffset} />;
     case 'choosing':
       return <CampaignChoice campaigns={run.campaigns} />;
     case 'done':
