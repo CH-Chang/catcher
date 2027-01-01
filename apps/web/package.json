@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --mode browser",
     "dev:server": "vite --mode server",
+    "dev:server:ai": "vite --mode server",
     "build": "vite build --mode server",
     "build:e2e": "vite build --mode e2e --outDir dist-browser",
     "build:native": "vite build --mode native --outDir dist-native",
@@ -19,6 +20,7 @@
     "@catcher/core": "workspace:*",
     "@catcher/storage": "workspace:*",
     "lucide-react": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "wouter": "^3.7.1",

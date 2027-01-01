@@ -49,6 +49,7 @@ export interface Platform {
     choose(connection: Connection): void;
   };
   scheduler?: Scheduler;
+  prepareCodeReader?(): Promise<void>;
   readCode?(image: string): Promise<string>;
 }
 

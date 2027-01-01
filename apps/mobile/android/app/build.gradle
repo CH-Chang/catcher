@@ -12,6 +12,15 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((System.getenv('ANDROID_VERSION_CODE') ?: '1').toInteger())
         versionName(System.getenv('ANDROID_VERSION_NAME') ?: '1.0.0')
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+    }
+    sourceSets {
+        main.assets.srcDirs += '../../../web/src/platform/code-reader/model'
+    }
+    androidResources {
+        noCompress += 'onnx'
     }
     def keystore = System.getenv('ANDROID_KEYSTORE_FILE')
     signingConfigs {
@@ -40,6 +49,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation "com.squareup.okhttp3:okhttp:$okhttpVersion"
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:$onnxruntimeVersion"
 }
 
 apply from: 'capacitor.build.gradle'

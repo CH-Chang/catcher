@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ONNX Runtime looks up its Java classes by name from native code.
+-keep class ai.onnxruntime.** { *; }

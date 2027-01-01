@@ -95,6 +95,7 @@ function step<T>(phase: RunPhase, signal: AbortSignal, task: () => Promise<T>) {
 
 export async function requestCode(signal: AbortSignal, message = ''): Promise<void> {
   patchRun({ message, challenge: null, suggestedCode: '' });
+  void platform().prepareCodeReader?.().catch(() => undefined);
   const { plan, session: current, awaiting } = currentRun();
   const { registration } = platform().gateway;
   const [campaign] = awaiting;

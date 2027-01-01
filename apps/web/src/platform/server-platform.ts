@@ -5,7 +5,14 @@ import { createPushReminders } from './push-reminders';
 import { callApi, serverGateway } from './server-api';
 import { deviceVault } from './device-vault';
 
-const loadConfig = () => callApi<{ googleClientId: string; pushKey: string; localSignIn: boolean }>('config');
+interface ServerConfig {
+  googleClientId: string;
+  pushKey: string;
+  localSignIn: boolean;
+  codeReader: 'off' | 'browser' | 'workers-ai' | 'google-vision';
+}
+
+const loadConfig = () => callApi<ServerConfig>('config');
 
 let config: ReturnType<typeof loadConfig> | undefined;
 
@@ -21,6 +28,19 @@ const readUser = () =>
     throw error;
   });
 
+const loadBrowserReader = () => import('./code-reader/read-in-browser');
+
+async function prepareCodeReader() {
+  if ((await readConfig()).codeReader === 'browser') await loadBrowserReader();
+}
+
+async function readCode(image: string) {
+  const { codeReader } = await readConfig();
+  if (codeReader === 'off') return '';
+  if (codeReader === 'browser') return (await loadBrowserReader()).readInBrowser(image);
+  return (await callApi<{ code: string }>('code', { method: 'POST', body: JSON.stringify({ image }) })).code;
+}
+
 export const createServerPlatform = (): Platform => ({
   gateway: serverGateway,
   auth: {
@@ -34,4 +54,6 @@ export const createServerPlatform = (): Platform => ({
   vault: deviceVault,
   connections: createConnections({ device: '瀏覽器不允許網頁直接連到銀行，請改用 Android App。' }),
   reminders: createPushReminders(serverGateway.devices, async () => (await readConfig()).pushKey),
+  prepareCodeReader,
+  readCode,
 });

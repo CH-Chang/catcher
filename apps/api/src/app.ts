@@ -1,23 +1,30 @@
 import { CatcherError, type ErrorCode, type Gateway } from '@catcher/core';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { User, VerifyGoogle } from './google-identity';
+import type { ReadCode } from './code-readers';
 import { findProcedure } from './procedures';
 import { createSessions, sessionLifetime } from './sessions';
+
+export type CodeReader = 'off' | 'browser' | 'workers-ai' | 'google-vision';
 
 export interface AppOptions {
   googleClientId: string;
   localUser: User | null;
   pushKey: string;
+  codeReader: CodeReader;
+  readCode: ReadCode | null;
   sessionSecret: string;
   secureCookies: boolean;
   verifyGoogle: VerifyGoogle;
   allowRequest: (key: string) => Promise<boolean>;
   openGateway: (userId: string) => Gateway;
 }
+
+const imagePattern = /^data:image\/[\w.+-]+;base64,[\w+/]+={0,2}$/;
 
 const statuses: Record<ErrorCode, ContentfulStatusCode> = {
   invalid: 400,
@@ -34,7 +41,8 @@ const statuses: Record<ErrorCode, ContentfulStatusCode> = {
 };
 
 export function createApp(options: AppOptions) {
-  const { googleClientId, localUser, pushKey, sessionSecret, secureCookies, verifyGoogle, allowRequest, openGateway } = options;
+  const { googleClientId, localUser, pushKey, codeReader, readCode, sessionSecret, secureCookies } = options;
+  const { verifyGoogle, allowRequest, openGateway } = options;
   const sessions = createSessions(sessionSecret);
   const cookieName = secureCookies ? '__Host-session' : 'session';
   const cookie = { path: '/', httpOnly: true, sameSite: 'Lax', secure: secureCookies } as const;
@@ -58,7 +66,7 @@ export function createApp(options: AppOptions) {
     return c.json({ code: 'unexpected', message: '系統發生錯誤，請稍後再試' }, 500);
   });
 
-  app.get('/config', (c) => c.json({ googleClientId, pushKey, localSignIn: localUser !== null }));
+  app.get('/config', (c) => c.json({ googleClientId, pushKey, codeReader, localSignIn: localUser !== null }));
 
   app.get('/session', async (c) => c.json(await sessions.read(getCookie(c, cookieName))));
 
@@ -78,9 +86,23 @@ export function createApp(options: AppOptions) {
     return c.body(null, 204);
   });
 
-  app.post('/:group/:method', async (c) => {
+  const authorize = async (c: Context) => {
     const user = await sessions.read(getCookie(c, cookieName));
     if (!(await allowRequest(user.id))) throw new CatcherError('too-many-requests', '操作太頻繁，請稍後再試');
+    return user;
+  };
+
+  app.post('/code', async (c) => {
+    await authorize(c);
+    if (!readCode) throw new CatcherError('not-found', '沒有啟用伺服器辨識');
+    const body = await c.req.json<{ image?: unknown } | null>().catch(() => null);
+    const image = String(body?.image);
+    if (!imagePattern.test(image)) throw new CatcherError('invalid', '圖片格式不正確');
+    return c.json({ code: await readCode(image) });
+  });
+
+  app.post('/:group/:method', async (c) => {
+    const user = await authorize(c);
     const { group, method } = c.req.param();
     const procedure = findProcedure(group, method);
     if (!procedure) throw new CatcherError('not-found', '找不到此功能');

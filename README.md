@@ -69,7 +69,20 @@ pnpm dev
 
 逾時、連不上、銀行忙碌會自動重試，間隔逐次拉長。驗證碼錯誤或連線過期會換一張新的驗證碼。
 
-`Platform` 的 `readCode(image)` 是選用的接口：收到驗證碼圖片的 data URL，回傳建議的字，會先填進輸入框，由使用者確認後送出。預設沒有實作。
+`Platform` 的 `readCode(image)` 是選用的接口：收到驗證碼圖片的 data URL，回傳建議的字，會先填進輸入框，由使用者確認後送出。長度不符的結果會被忽略。`prepareCodeReader()` 也是選用的，開始連線銀行時呼叫，用來預先載入模型。
+
+網頁版用 Worker 的 `CODE_READER` 選擇辨識方式，三種都只辨識數字：
+
+| `CODE_READER` | 方式 | 需要 |
+|---|---|---|
+| `browser`（預設） | 在瀏覽器執行 [ddddocr](https://github.com/sml2h3/ddddocr) 的模型，圖片不離開裝置 | 無 |
+| `workers-ai` | Cloudflare Workers AI 的視覺模型 | Cloudflare 帳號 |
+| `google-vision` | Google Cloud Vision | 密鑰 `GOOGLE_VISION_KEY` |
+| `off` | 不辨識 | 無 |
+
+Android App 由 `CodeReaderPlugin` 用 Java 執行同一個模型，不受 `CODE_READER` 影響。
+
+本機測試 `google-vision` 時，在 `apps/api/.dev.vars` 加上 `CODE_READER=google-vision` 與 `GOOGLE_VISION_KEY`，再重新啟動 `pnpm dev:server`。測試 `workers-ai` 改用 `pnpm dev:server:ai`，要先執行 `wrangler login`，會使用帳號的 Workers AI 額度。
 
 身分證字號與生日加密存在使用者的裝置，登錄時經由 Worker 轉送給銀行，不會寫入資料庫或紀錄檔。
 

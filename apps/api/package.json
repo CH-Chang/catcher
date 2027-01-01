@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:server": "node scripts/prepare-local.mjs && wrangler d1 migrations apply catcher --local && wrangler dev",
-    "start:e2e": "wrangler d1 migrations apply catcher --local --persist-to .wrangler/e2e && wrangler dev --port 8788 --persist-to .wrangler/e2e --env-file test/e2e.env",
+    "dev:server": "node scripts/prepare-local.mjs && wrangler d1 migrations apply catcher --local && wrangler dev --local",
+    "dev:server:ai": "node scripts/prepare-local.mjs && wrangler d1 migrations apply catcher --local && wrangler dev --var CODE_READER:workers-ai",
+    "start:e2e": "wrangler d1 migrations apply catcher --local --persist-to .wrangler/e2e && wrangler dev --local --port 8788 --persist-to .wrangler/e2e --env-file test/e2e.env",
     "release": "wrangler d1 migrations apply catcher --remote && wrangler deploy",
     "secrets": "node scripts/create-secrets.mjs",
     "typecheck": "tsc"

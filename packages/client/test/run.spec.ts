@@ -50,6 +50,7 @@ const connector = {
 };
 
 const readCode = vi.fn<(image: string) => Promise<string>>();
+const prepareCodeReader = vi.fn<() => Promise<void>>();
 
 let gateway: Gateway;
 
@@ -75,9 +76,11 @@ beforeEach(async () => {
     user.id,
   );
   readCode.mockRejectedValue(new Error('unavailable'));
+  prepareCodeReader.mockRejectedValue(new Error('unavailable'));
   configurePlatform({
     gateway,
     connections: { unavailable: {}, read: () => null, choose: () => {} },
+    prepareCodeReader,
     readCode,
     auth: {
       restore: async () => ({ user, method: { type: 'device' } }),
@@ -179,6 +182,15 @@ describe('registration run', () => {
     expect(connector.verify).not.toHaveBeenCalled();
     await submitCode('');
     expect(run()?.phase).toBe('done');
+  });
+
+  it('prepares the code reader while the bank is still connecting', async () => {
+    connector.open.mockImplementation(async () => {
+      expect(prepareCodeReader).toHaveBeenCalled();
+      return { state: 's', challenge: null };
+    });
+    await startRun(plan);
+    expect(run()?.phase).toBe('code');
   });
 
   it('suggests the code from the platform without submitting it', async () => {

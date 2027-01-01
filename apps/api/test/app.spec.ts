@@ -26,6 +26,8 @@ beforeEach(() => {
     googleClientId: 'client',
     localUser: null,
     pushKey: 'key',
+    codeReader: 'off',
+    readCode: null,
     sessionSecret: secret,
     secureCookies: true,
     verifyGoogle: async (credential) => {
@@ -64,6 +66,19 @@ describe('api', () => {
     const cookie = await signIn('user-a');
     expect((await call('plans/constructor', [], cookie)).status).toBe(404);
     expect((await call('plans/save', [{ name: 1 }], cookie)).status).toBe(400);
+  });
+
+  it('reads codes only for signed-in users when a reader is enabled', async () => {
+    const image = 'data:image/png;base64,aW1hZ2U=';
+    const read = (cookie: string, body: unknown) =>
+      app.request('/api/code', { method: 'POST', headers: { ...json, Cookie: cookie }, body: JSON.stringify(body) });
+    const cookie = await signIn('user-a');
+    expect((await read(cookie, { image })).status).toBe(404);
+    app = createApp({ ...options, codeReader: 'workers-ai', readCode: async () => '1234' });
+    expect((await read('', { image })).status).toBe(401);
+    expect((await read(cookie, { image: 'https://example.com/a.png' })).status).toBe(400);
+    expect(await (await read(cookie, { image })).json()).toEqual({ code: '1234' });
+    expect(await (await app.request('/api/config')).json()).toMatchObject({ codeReader: 'workers-ai' });
   });
 
   it('registers through the bank in separate requests', async () => {

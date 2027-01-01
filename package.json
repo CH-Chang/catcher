@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @catcher/web dev",
     "dev:server": "pnpm --parallel --filter @catcher/api --filter @catcher/web dev:server",
+    "dev:server:ai": "pnpm --parallel --filter @catcher/api --filter @catcher/web dev:server:ai",
     "build": "pnpm --filter @catcher/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
