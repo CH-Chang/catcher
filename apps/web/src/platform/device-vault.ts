@@ -21,7 +21,13 @@ async function useStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore
   opening.onupgradeneeded = () => opening.result.createObjectStore(storeName);
   const database = await settle(opening);
   try {
-    return await settle(run(database.transaction(storeName, mode).objectStore(storeName)));
+    const transaction = database.transaction(storeName, mode);
+    const completed = new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+    const [result] = await Promise.all([settle(run(transaction.objectStore(storeName))), completed]);
+    return result;
   } finally {
     database.close();
   }

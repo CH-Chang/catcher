@@ -54,6 +54,7 @@ test('keeps, edits, and removes a monthly plan', async ({ page }) => {
   await page.getByRole('button', { name: '11 日', exact: true }).click();
   await choose(page, '時', '15 時');
   await page.getByRole('button', { name: '加入時刻表' }).click();
+  await expect(page.getByRole('status')).toContainText('活動已加入時刻表');
   await page.reload();
 
   await page.getByRole('button', { name: '編輯每月活動' }).click();
@@ -74,6 +75,7 @@ test('rejects an invalid identity and keeps a valid one encrypted', async ({ pag
 
   await fillIdentity(page);
   await page.getByRole('button', { name: '儲存' }).click();
+  await expect(page.getByRole('status')).toContainText('登錄資料已存在這台裝置');
   await page.reload();
   await expect(page.getByText('A12＊＊＊＊789')).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A123456789');
