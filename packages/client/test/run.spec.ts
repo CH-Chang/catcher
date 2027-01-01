@@ -153,6 +153,18 @@ describe('registration run', () => {
     expect(useCatcher.getState().draft).toMatchObject({ bankId: bank.id, name: campaigns[0].name });
   });
 
+  it('fills the opening of an upcoming campaign and never submits it early', async () => {
+    const upcoming = { id: '9', name: '限量加碼', registered: false, opensAt: '2027-01-21T08:00:00.000Z' };
+    connector.verify.mockResolvedValue({ state: 's', campaigns: [upcoming] });
+    await startRun({ ...plan, opening: { type: 'always' }, filter: { include: '', exclude: '' } });
+    await submitCode('1234');
+    expect(run()?.phase).toBe('choosing');
+    expect(connector.submit).not.toHaveBeenCalled();
+    closeEditor();
+    pickCampaigns(bank.id, [upcoming]);
+    expect(useCatcher.getState().draft?.opening).toEqual({ type: 'once', date: '2027-01-21', time: '16:00' });
+  });
+
   it('registers straight from the catalog with a single code', async () => {
     editPlan();
     await browseCampaigns({ ...bank, assisted: true });

@@ -1,14 +1,16 @@
-import type { Campaign } from '@catcher/core';
+import { currentTime } from '@catcher/client';
+import { canRegister, type Campaign } from '@catcher/core';
 import { Checkbox } from '../../ui/Checkbox';
+import { formatDay, formatTime } from '../../ui/format';
 
 interface CampaignListProps {
   campaigns: Campaign[];
   selected: ReadonlySet<string>;
-  lockRegistered?: boolean;
+  onlyRegistrable?: boolean;
   onChange: (selected: ReadonlySet<string>) => void;
 }
 
-export function CampaignList({ campaigns, selected, lockRegistered = false, onChange }: CampaignListProps) {
+export function CampaignList({ campaigns, selected, onlyRegistrable = false, onChange }: CampaignListProps) {
   const toggle = ({ id, exclusiveGroup }: Campaign, checked: boolean) => {
     const next = new Set(selected);
     if (checked && exclusiveGroup) {
@@ -24,17 +26,23 @@ export function CampaignList({ campaigns, selected, lockRegistered = false, onCh
         <Checkbox
           key={campaign.id}
           className="slat"
-          checked={selected.has(campaign.id) || (lockRegistered && campaign.registered)}
-          disabled={lockRegistered && campaign.registered}
+          checked={selected.has(campaign.id) || (onlyRegistrable && campaign.registered)}
+          disabled={onlyRegistrable && !canRegister(campaign, currentTime())}
           onChange={(checked) => toggle(campaign, checked)}
         >
           {campaign.name}
           {campaign.registered && <span className="ml-2 text-sm font-semibold text-accent">已登錄</span>}
+          {campaign.opensAt && <span className="ml-2 text-sm text-muted">{formatOpensAt(campaign.opensAt)}</span>}
           {campaign.exclusiveGroup && <span className="ml-2 text-sm text-muted">同活動擇一</span>}
         </Checkbox>
       ))}
     </div>
   );
+}
+
+function formatOpensAt(opensAt: string) {
+  const date = new Date(opensAt);
+  return `${formatDay(date)} ${formatTime(date)} 開放`;
 }
 
 export const NoCampaigns = () => (

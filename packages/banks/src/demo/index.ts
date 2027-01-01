@@ -7,9 +7,16 @@ export const demo: BankInfo = {
   registrationUrl: 'https://example.com/',
 };
 
-const campaigns: Campaign[] = ['日本旅遊消費加碼 5%', '指定網購滿額贈', '保費 12 期零利率', '超市週末加碼 3%'].map(
+const day = 86_400_000;
+
+const openCampaigns: Campaign[] = ['日本旅遊消費加碼 5%', '指定網購滿額贈', '保費 12 期零利率', '超市週末加碼 3%'].map(
   (name, index) => ({ id: String(index + 1), name, registered: false }),
 );
+
+const listDemoCampaigns = (): Campaign[] => [
+  ...openCampaigns,
+  { id: '5', name: '年節限量加碼', registered: false, opensAt: new Date((Math.ceil(Date.now() / day) * 24 + 2) * 3_600_000).toISOString() },
+];
 
 const drawCode = (code: string) =>
   `data:image/svg+xml,${encodeURIComponent(
@@ -38,11 +45,11 @@ export const createDemoConnector = (latency = 1_200, failureRate = 0.3): BankCon
   async verify(state, _identity, code) {
     await respond(latency);
     if (code !== state) throw new CatcherError('code-rejected', '驗證碼不正確');
-    return { state, campaigns };
+    return { state, campaigns: listDemoCampaigns() };
   },
   async listCampaigns(state) {
     await respond(latency, failureRate);
-    return { state, campaigns };
+    return { state, campaigns: listDemoCampaigns() };
   },
   async submit(state) {
     await respond(latency, failureRate);

@@ -14,6 +14,11 @@ function taipeiInstant(year: number, month: number, day: number, time: string) {
   return midnight.getUTCDate() === day ? new Date(midnight.getTime() - taipeiOffset + (hours * 60 + minutes) * minute) : null;
 }
 
+export function openingAt(instant: string): Opening {
+  const local = new Date(Date.parse(instant) + taipeiOffset).toISOString();
+  return { type: 'once', date: local.slice(0, 10), time: local.slice(11, 16) };
+}
+
 function openingsAround(opening: Opening, date: Date): Date[] {
   if (opening.type === 'always') return [];
   if (opening.type === 'once') {

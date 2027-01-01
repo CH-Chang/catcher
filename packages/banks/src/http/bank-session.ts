@@ -51,6 +51,7 @@ export async function request(
   session: BankSession,
   url: string,
   form?: Record<string, string> | URLSearchParams,
+  headers?: Record<string, string>,
 ): Promise<BankResponse> {
   let target = url;
   let body = form && new URLSearchParams(form);
@@ -59,6 +60,8 @@ export async function request(
       method: body ? 'POST' : 'GET',
       body,
       headers: {
+        ...headers,
+        ...(body && { Origin: new URL(target).origin }),
         'User-Agent': userAgent,
         'Accept-Language': 'zh-TW,zh;q=0.9',
         Cookie: Object.entries(session.cookies)
@@ -76,6 +79,7 @@ export async function request(
       continue;
     }
     if (response.status === 429 || response.status >= 500) throw new CatcherError('bank-busy', '銀行系統忙碌中');
+    if (response.status === 401) throw new CatcherError('session-expired', '與銀行的連線已過期');
     if (!response.ok) throw new CatcherError('page-changed', '銀行的登錄頁面已經變更');
     return {
       url: target,

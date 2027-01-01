@@ -8,8 +8,8 @@ export const kgi: BankInfo = {
   presets: [
     {
       name: '魔BUY卡行動支付加碼',
-      filter: { include: '', exclude: '' },
-      opening: { type: 'monthly', days: [1], time: '09:00' },
+      filter: { include: '魔\\s*BUY卡行動支付', exclude: '' },
+      opening: { type: 'monthly', days: [1], time: '00:00' },
     },
   ],
 };

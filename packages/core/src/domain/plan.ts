@@ -50,6 +50,9 @@ export function selectCampaigns(campaigns: Campaign[], { include, exclude }: Cam
   return campaigns.filter(({ name }) => included.test(name) && !excluded?.test(name));
 }
 
+export const canRegister = ({ registered, opensAt }: Campaign, now: number) =>
+  !registered && (!opensAt || Date.parse(opensAt) <= now);
+
 export const withoutConflicts = (campaigns: Campaign[]) =>
   campaigns.filter(
     ({ exclusiveGroup }, index) =>

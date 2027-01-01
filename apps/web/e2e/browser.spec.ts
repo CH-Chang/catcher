@@ -74,7 +74,7 @@ test('adds a well-known campaign from its preset', async ({ page }) => {
   const editor = page.getByRole('dialog', { name: '新增活動' });
   await editor.getByRole('button', { name: '魔BUY卡行動支付加碼' }).click();
   await expect(page.getByLabel('活動名稱')).toHaveValue('魔BUY卡行動支付加碼');
-  await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('09 時');
+  await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('00 時');
   await choose(page, '銀行', '彰化銀行');
   await editor.getByRole('button', { name: 'My樂卡行動支付加碼' }).click();
   await expect(page.getByRole('switch', { name: '只開放當天' })).toBeChecked();
@@ -146,6 +146,24 @@ test('rejects an invalid identity and keeps a valid one encrypted', async ({ pag
   await expect(page.getByText('A123456789')).toBeVisible();
   await expect(page.getByText('1990/07/31')).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A123456789');
+});
+
+test('schedules an upcoming campaign at its own opening time', async ({ page }) => {
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  await page.getByRole('button', { name: '查詢目前的活動' }).click();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await enterCode(page);
+  await page.getByText('年節限量加碼').click({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: '現在登錄' })).toBeDisabled();
+  await page.getByText('日本旅遊消費加碼 5%').click();
+  await expect(page.getByText('開放時間不同的活動要分開帶入。')).toBeVisible();
+  await page.getByText('日本旅遊消費加碼 5%').click();
+  await page.getByRole('button', { name: '帶入 1 個活動' }).click();
+  await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('10 時');
+  await page.getByRole('button', { name: '加入時刻表' }).click();
+  await page.getByRole('link', { name: '時刻表' }).click();
+  await expect(page.getByRole('region', { name: '等待開放' })).toContainText('年節限量加碼');
 });
 
 test('picks the birthday from the date wheels', async ({ page }) => {

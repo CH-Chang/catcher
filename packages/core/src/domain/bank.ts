@@ -23,6 +23,7 @@ export interface Campaign {
   name: string;
   registered: boolean;
   exclusiveGroup?: string;
+  opensAt?: string;
 }
 
 export type Outcome = 'registered' | 'full' | 'unconfirmed';

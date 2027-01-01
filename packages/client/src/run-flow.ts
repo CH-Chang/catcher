@@ -1,4 +1,5 @@
 import {
+  canRegister,
   nextOpening,
   retryDelay,
   selectCampaigns,
@@ -131,7 +132,7 @@ async function listOpenedCampaigns(signal: AbortSignal) {
       platform().gateway.registration.listCampaigns(plan.bankId, currentRun().session),
     );
     patchRun(listed);
-    const isReady = selectCampaigns(listed.campaigns, plan.filter).some(({ registered }) => !registered);
+    const isReady = selectCampaigns(listed.campaigns, plan.filter).some((campaign) => canRegister(campaign, currentTime()));
     if (isReady || attempt === listingAttempts) return listed.campaigns;
     await sleep(retryDelay(attempt), signal);
   }
@@ -139,11 +140,10 @@ async function listOpenedCampaigns(signal: AbortSignal) {
 
 async function chooseCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
   const matched = selectCampaigns(campaigns, currentRun().plan.filter);
-  if (!matched.length) return patchRun({ phase: 'choosing' });
-  const remaining = matched.filter(({ registered }) => !registered);
-  if (withoutConflicts(remaining).length < remaining.length) return patchRun({ phase: 'choosing' });
-  if (remaining.length) return submitCampaigns(signal, remaining);
-  await finishRun(matched, 'registered');
+  const remaining = matched.filter((campaign) => canRegister(campaign, currentTime()));
+  if (remaining.length && withoutConflicts(remaining).length === remaining.length) return submitCampaigns(signal, remaining);
+  if (matched.length && matched.every(({ registered }) => registered)) return finishRun(matched, 'registered');
+  patchRun({ phase: 'choosing' });
 }
 
 export async function submitCampaigns(signal: AbortSignal, campaigns: Campaign[]) {

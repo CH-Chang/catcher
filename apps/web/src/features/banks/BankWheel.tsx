@@ -15,10 +15,12 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
   const wheel = useRef<HTMLDivElement>(null);
   const settling = useRef(0);
   const turnedAt = useRef(0);
+  const target = useRef<number | null>(null);
 
   const itemWidth = () => wheel.current!.firstElementChild!.getBoundingClientRect().width;
 
   const turnTo = (next: number) => {
+    target.current = next;
     onChange(next);
     wheel.current!.scrollTo({ left: next * itemWidth(), behavior: 'smooth' });
   };
@@ -26,7 +28,10 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
   const settle = () => {
     clearTimeout(settling.current);
     settling.current = window.setTimeout(() => {
-      if (wheel.current) onChange(Math.round(wheel.current.scrollLeft / itemWidth()));
+      if (!wheel.current) return;
+      const position = Math.round(wheel.current.scrollLeft / itemWidth());
+      if (target.current === null) onChange(position);
+      else if (position === target.current) target.current = null;
     }, settleTime);
   };
 
@@ -37,7 +42,10 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
   useEffect(() => {
     const element = wheel.current!;
     const turn = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+        target.current = null;
+        return;
+      }
       const next = index + Math.sign(event.deltaY);
       if (!banks[next]) return;
       event.preventDefault();
@@ -51,7 +59,14 @@ export function BankWheel({ banks, index, onChange }: BankWheelProps) {
 
   return (
     <div className="bank-wheel-frame border-y-2 border-ink">
-      <div ref={wheel} role="radiogroup" aria-label="選擇銀行" onScroll={settle} className="bank-wheel">
+      <div
+        ref={wheel}
+        role="radiogroup"
+        aria-label="選擇銀行"
+        onPointerDown={() => (target.current = null)}
+        onScroll={settle}
+        className="bank-wheel"
+      >
         {banks.map((bank, position) => (
           <label key={bank.id} className="bank-wheel-item">
             <input
