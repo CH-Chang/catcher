@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCatcher } from '@catcher/client';
+import { useMemo } from 'react';
 
 const taipeiOffset = 8 * 3_600;
 const ticks = Array.from({ length: 60 }, (_, index) => index);
@@ -9,7 +10,8 @@ const hands = [
 ];
 
 export function Clock({ className = '' }: { className?: string }) {
-  const [startedAt] = useState(() => Date.now() / 1_000 + taipeiOffset);
+  const offset = useCatcher((state) => state.clock.offset);
+  const startedAt = useMemo(() => (Date.now() + offset) / 1_000 + taipeiOffset, [offset]);
   return (
     <svg viewBox="0 0 100 100" aria-hidden className={`fill-none ${className}`}>
       {ticks.map((tick) => (
@@ -22,7 +24,7 @@ export function Clock({ className = '' }: { className?: string }) {
       ))}
       {hands.map(({ period, d, className: style }) => (
         <path
-          key={period}
+          key={`${period}:${offset}`}
           d={d}
           className={`hand ${style}`}
           style={{ animationDuration: `${period}s`, animationDelay: `${-(startedAt % period)}s` }}

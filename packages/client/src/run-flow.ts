@@ -9,7 +9,8 @@ import {
   type Campaign,
   type Plan,
 } from '@catcher/core';
-import { measureClockOffset } from './clock';
+import { refreshClock } from './actions/refresh-clock';
+import { currentTime } from './clock';
 import { showToast } from './feedback';
 import { platform } from './platform';
 import { useCatcher, type Run, type RunPhase, type RunPurpose } from './store';
@@ -43,7 +44,6 @@ export function openRun(plan: Plan, purpose: RunPurpose) {
       session: '',
       challenge: null,
       opensAt: null,
-      clockOffset: 0,
       campaigns: [],
       submitted: [],
       outcome: null,
@@ -95,20 +95,20 @@ export async function verifyCode(signal: AbortSignal, code: string) {
   patchRun(verified);
   useCatcher.setState(({ catalogs }) => ({ catalogs: { ...catalogs, [plan.bankId]: verified.campaigns } }));
   if (purpose === 'browse') return patchRun({ phase: 'browsing' });
-  const clockOffset = await measureClockOffset();
+  await refreshClock();
   signal.throwIfAborted();
-  const now = Date.now() + clockOffset;
+  const now = currentTime();
   const opensAt = nextOpening(plan.opening, new Date(now));
   if (!opensAt || opensAt.getTime() - now > longestWait) return chooseCampaigns(signal, verified.campaigns);
-  patchRun({ phase: 'waiting', opensAt, clockOffset });
-  await holdSession(signal, opensAt.getTime() - clockOffset);
+  patchRun({ phase: 'waiting', opensAt });
+  await holdSession(signal, opensAt.getTime());
   await chooseCampaigns(signal, await listOpenedCampaigns(signal));
 }
 
 async function holdSession(signal: AbortSignal, until: number) {
-  while (Date.now() < until) {
-    await sleep(Math.min(keepAliveInterval, until - Date.now()), signal);
-    if (until - Date.now() > quietTime) await keepSessionAlive(signal);
+  while (currentTime() < until) {
+    await sleep(Math.min(keepAliveInterval, until - currentTime()), signal);
+    if (until - currentTime() > quietTime) await keepSessionAlive(signal);
   }
 }
 

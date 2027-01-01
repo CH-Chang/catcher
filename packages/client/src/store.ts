@@ -26,7 +26,6 @@ export interface Run {
   session: string;
   challenge: Challenge | null;
   opensAt: Date | null;
-  clockOffset: number;
   campaigns: Campaign[];
   submitted: Campaign[];
   outcome: Outcome | null;
@@ -36,6 +35,11 @@ export interface Toast {
   id: number;
   tone: 'success' | 'error';
   message: string;
+}
+
+export interface Clock {
+  offset: number;
+  accuracy: number | null;
 }
 
 export interface CatcherState {
@@ -52,6 +56,7 @@ export interface CatcherState {
   run: Run | null;
   pending: ReadonlySet<string>;
   toast: Toast | null;
+  clock: Clock;
 }
 
 export const signedOutState = {
@@ -72,6 +77,7 @@ export const useCatcher = create<CatcherState>()(() => ({
   reminders: 'off',
   pending: new Set<string>(),
   toast: null,
+  clock: { offset: 0, accuracy: null },
 }));
 
 export const usePending = (key: string) => useCatcher(({ pending }) => pending.has(key));

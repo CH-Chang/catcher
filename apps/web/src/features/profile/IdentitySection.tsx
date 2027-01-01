@@ -5,24 +5,22 @@ import { useState } from 'react';
 import { Button, IconButton } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { IdentityForm } from './IdentityForm';
+import { ProfileRow } from './ProfileRow';
 
 export function IdentitySection() {
   const identity = useCatcher((state) => state.identity);
   const [editing, setEditing] = useState(false);
   const stopEditing = () => setEditing(false);
   return (
-    <section aria-labelledby="identity-title" className="py-6">
-      <h2 id="identity-title" className="mb-4 font-bold">
-        登錄資料
-      </h2>
+    <ProfileRow title="登錄資料" note="銀行用來確認身分。加密存在這台裝置，換裝置要重新填寫。">
       {identity && !editing ? (
         <IdentityCard identity={identity} onEdit={() => setEditing(true)} />
       ) : (
-        <div className="enter max-w-md">
+        <div className="enter">
           <IdentityForm submitLabel="儲存" onSaved={stopEditing} onCancel={identity ? stopEditing : undefined} />
         </div>
       )}
-    </section>
+    </ProfileRow>
   );
 }
 
@@ -41,8 +39,7 @@ function IdentityCard({ identity: { idNumber, birthday }, onEdit }: { identity: 
           {visible ? <EyeOff size={20} /> : <Eye size={20} />}
         </IconButton>
       </div>
-      <p className="mt-4 text-sm leading-relaxed text-muted">加密存在這台裝置，換裝置要重新填寫。</p>
-      <div className="mt-5 flex gap-2">
+      <div className="mt-6 flex justify-end gap-2">
         <Button onClick={onEdit}>修改</Button>
         <Button variant="quiet" onClick={() => setClearing(true)}>
           清除
@@ -64,7 +61,7 @@ function IdentityCard({ identity: { idNumber, birthday }, onEdit }: { identity: 
 const Detail = ({ label, value }: { label: string; value: string }) => (
   <div>
     <dt className="text-sm text-muted">{label}</dt>
-    <dd key={value} className="enter mt-1 text-lg font-bold tabular-nums">
+    <dd key={value} className="enter mt-1 font-figure text-3xl font-bold">
       {value}
     </dd>
   </div>

@@ -16,10 +16,12 @@ import {
   configurePlatform,
   editPlan,
   pickCampaigns,
+  refreshClock,
   startApp,
   startRun,
   submitCode,
   submitSelection,
+  syncClock,
   useCatcher,
 } from '../src';
 
@@ -149,6 +151,19 @@ describe('registration run', () => {
     expect(connector.open).toHaveBeenCalledTimes(1);
     expect(useCatcher.getState().draft).toBeNull();
     expect(useCatcher.getState().records).toHaveLength(1);
+  });
+
+  it('keeps the most accurate clock sample and ignores a failed refresh', async () => {
+    const delays = [400, 40, 200, 300];
+    const read = vi.spyOn(gateway.clock, 'read').mockImplementation(async () => {
+      await vi.advanceTimersByTimeAsync(delays.shift()!);
+      return Date.now() + 5_000;
+    });
+    await syncClock();
+    expect(useCatcher.getState().clock).toEqual({ offset: 5_020, accuracy: 20 });
+    read.mockRejectedValue(new CatcherError('unreachable', '連不上'));
+    await refreshClock();
+    expect(useCatcher.getState().clock.offset).toBe(5_020);
   });
 
   it('follows the server clock when the device is slow', async () => {

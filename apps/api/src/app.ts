@@ -4,12 +4,13 @@ import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { VerifyGoogle } from './google-identity';
+import type { User, VerifyGoogle } from './google-identity';
 import { findProcedure } from './procedures';
 import { createSessions, sessionLifetime } from './sessions';
 
 export interface AppOptions {
   googleClientId: string;
+  localUser: User | null;
   pushKey: string;
   sessionSecret: string;
   secureCookies: boolean;
@@ -33,7 +34,7 @@ const statuses: Record<ErrorCode, ContentfulStatusCode> = {
 };
 
 export function createApp(options: AppOptions) {
-  const { googleClientId, pushKey, sessionSecret, secureCookies, verifyGoogle, allowRequest, openGateway } = options;
+  const { googleClientId, localUser, pushKey, sessionSecret, secureCookies, verifyGoogle, allowRequest, openGateway } = options;
   const sessions = createSessions(sessionSecret);
   const cookieName = secureCookies ? '__Host-session' : 'session';
   const cookie = { path: '/', httpOnly: true, sameSite: 'Lax', secure: secureCookies } as const;
@@ -57,15 +58,17 @@ export function createApp(options: AppOptions) {
     return c.json({ code: 'unexpected', message: '系統發生錯誤，請稍後再試' }, 500);
   });
 
-  app.get('/config', (c) => c.json({ googleClientId, pushKey }));
+  app.get('/config', (c) => c.json({ googleClientId, pushKey, localSignIn: localUser !== null }));
 
   app.get('/session', async (c) => c.json(await sessions.read(getCookie(c, cookieName))));
 
   app.post('/session', async (c) => {
     const body = await c.req.json<{ credential?: unknown } | null>().catch(() => null);
-    const user = await verifyGoogle(String(body?.credential)).catch(() => {
-      throw new CatcherError('signed-out', 'Google 登入驗證失敗');
-    });
+    const user =
+      localUser ??
+      (await verifyGoogle(String(body?.credential)).catch(() => {
+        throw new CatcherError('signed-out', 'Google 登入驗證失敗');
+      }));
     setCookie(c, cookieName, await sessions.issue(user), { ...cookie, maxAge: sessionLifetime });
     return c.json(user);
   });

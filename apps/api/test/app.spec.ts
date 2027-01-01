@@ -2,7 +2,7 @@ import { createGateway, type BankInfo } from '@catcher/core';
 import { createDemoConnector, demo } from '@catcher/banks/demo';
 import { createKeyValueRepositories, createMemoryStorage } from '@catcher/storage/key-value';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
+import { createApp, type AppOptions } from '../src/app';
 import { createSessionSeal } from '../src/session-seal';
 import { createWebPush, isPushEndpoint } from '../src/web-push';
 
@@ -11,6 +11,7 @@ const banks: BankInfo[] = [demo];
 const json = { 'Content-Type': 'application/json' };
 
 let app: ReturnType<typeof createApp>;
+let options: AppOptions;
 
 beforeEach(() => {
   const dependencies = {
@@ -21,8 +22,9 @@ beforeEach(() => {
     createId: () => crypto.randomUUID(),
     now: () => new Date(),
   };
-  app = createApp({
+  options = {
     googleClientId: 'client',
+    localUser: null,
     pushKey: 'key',
     sessionSecret: secret,
     secureCookies: true,
@@ -32,7 +34,8 @@ beforeEach(() => {
     },
     allowRequest: async () => true,
     openGateway: (userId) => createGateway(dependencies, userId),
-  });
+  };
+  app = createApp(options);
 });
 
 async function signIn(credential: string) {
@@ -49,6 +52,12 @@ describe('api', () => {
   it('rejects requests without a session', async () => {
     expect((await call('plans/list', [])).status).toBe(401);
     expect(await signIn('stranger')).toBe('');
+  });
+
+  it('signs in without Google only when a local user is configured', async () => {
+    expect(await (await app.request('/api/config')).json()).toMatchObject({ localSignIn: false });
+    app = createApp({ ...options, localUser: { id: 'local', name: '', email: '', picture: '' } });
+    expect((await call('plans/list', [], await signIn(''))).status).toBe(200);
   });
 
   it('rejects unknown procedures and malformed input', async () => {

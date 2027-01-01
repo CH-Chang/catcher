@@ -12,7 +12,7 @@ export function Navigation() {
   const current = Math.max(0, pages.findIndex(({ path }) => path === location));
   return (
     <header className="topbar sticky top-0 z-20 border-b border-line pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-10 px-4 sm:flex-nowrap sm:px-8">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-10 px-4 sm:flex-nowrap sm:px-8">
         <Link href="/" className="press flex h-12 items-center sm:h-14" aria-label="Catcher 首頁">
           <Brand />
         </Link>

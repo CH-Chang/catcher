@@ -10,6 +10,7 @@ import { DriftingSlips } from '../ui/DriftingSlips';
 import { Toaster } from '../ui/Toaster';
 import { LoadingPage } from './LoadingPage';
 import { Navigation } from './Navigation';
+import { useClockRefresh } from './use-clock-refresh';
 
 export const App = () => (
   <>
@@ -34,10 +35,15 @@ function Content() {
       </main>
     );
   }
+  return <SignedInPages />;
+}
+
+function SignedInPages() {
+  useClockRefresh();
   return (
     <>
       <Navigation />
-      <main className="mx-auto max-w-4xl px-4 pt-5 pb-16 sm:px-8 sm:pt-8">
+      <main className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-8 sm:pt-8">
         <Switch>
           <Route path="/records" component={RecordsPage} />
           <Route path="/profile" component={ProfilePage} />

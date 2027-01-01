@@ -13,7 +13,7 @@ pnpm dev
 
 | 指令 | 用途 |
 |---|---|
-| `pnpm dev:server` | 網頁加上本機 Worker 與 D1 |
+| `pnpm dev:server` | 網頁加上本機 Worker 與 D1，免登入，會連到真的銀行 |
 | `pnpm test` | 單元測試 |
 | `pnpm test:e2e` | E2E 測試 |
 | `pnpm test:live` | 確認銀行網站的登錄頁沒有改版，只讀取不送出 |

@@ -1,10 +1,13 @@
+import { currentTime } from '@catcher/client';
 import { useEffect, useState } from 'react';
 
-export function useNow(interval = 1_000) {
-  const [now, setNow] = useState(() => new Date());
+const second = 1_000;
+
+export function useNow() {
+  const [now, setNow] = useState(currentTime);
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), interval);
-    return () => clearInterval(timer);
-  }, [interval]);
-  return now;
+    const timer = setTimeout(() => setNow(currentTime()), second - (currentTime() % second));
+    return () => clearTimeout(timer);
+  }, [now]);
+  return new Date(now);
 }

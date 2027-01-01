@@ -71,14 +71,23 @@ test('opens the official site for banks without assistance', async ({ page }) =>
 test('adds a well-known campaign from its preset', async ({ page }) => {
   await page.getByRole('button', { name: '新增活動' }).click();
   await choose(page, '銀行', '凱基銀行');
-  await page.getByRole('button', { name: '魔BUY卡行動支付加碼' }).click();
+  const editor = page.getByRole('dialog', { name: '新增活動' });
+  await editor.getByRole('button', { name: '魔BUY卡行動支付加碼' }).click();
   await expect(page.getByLabel('活動名稱')).toHaveValue('魔BUY卡行動支付加碼');
   await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('09 時');
   await choose(page, '銀行', '彰化銀行');
-  await page.getByRole('button', { name: 'My樂卡行動支付加碼' }).click();
+  await editor.getByRole('button', { name: 'My樂卡行動支付加碼' }).click();
   await expect(page.getByRole('switch', { name: '只開放當天' })).toBeChecked();
   await page.getByRole('button', { name: '加入時刻表' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'My樂卡行動支付加碼' })).toBeVisible();
+});
+
+test('adds a campaign straight from the bank directory', async ({ page }) => {
+  const directory = page.getByRole('region', { name: '各家銀行' });
+  await directory.getByRole('button', { name: '加入魔BUY卡行動支付加碼' }).click();
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: '魔BUY卡行動支付加碼' })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: '下一個開放' }).getByRole('timer')).toHaveAccessibleName(/還有 .*秒/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('keeps, edits, and removes a monthly plan', async ({ page }) => {

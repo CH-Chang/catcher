@@ -1,5 +1,5 @@
 import { signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { PageTitle } from '../../app/PageTitle';
 import { setTheme, useTheme } from '../../app/theme';
 import { Button } from '../../ui/Button';
@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Segmented } from '../../ui/Segmented';
 import { Switch } from '../../ui/Switch';
 import { IdentitySection } from './IdentitySection';
+import { ProfileRow } from './ProfileRow';
 
 const reminderNotes: Record<ReminderState, string> = {
   on: '活動開放前會傳送通知到這台裝置。',
@@ -26,17 +27,20 @@ export function ProfilePage() {
       <PageTitle>個人設定</PageTitle>
       <div className="stagger divide-y divide-line border-t-2 border-b border-t-ink border-b-line">
         <IdentitySection />
-        <Row title="開放提醒" note={reminderNotes[reminders]}>
-          <Switch
-            label="開放提醒"
-            checked={reminders === 'on'}
-            disabled={toggling || reminders === 'blocked' || reminders === 'unsupported'}
-            onChange={toggleReminders}
-          />
-        </Row>
-        <div className="max-w-md py-5">
+        <ProfileRow title="開放提醒" note={reminderNotes[reminders]}>
+          <div className="md:justify-self-end">
+            <Switch
+              label="開放提醒"
+              checked={reminders === 'on'}
+              disabled={toggling || reminders === 'blocked' || reminders === 'unsupported'}
+              onChange={toggleReminders}
+            />
+          </div>
+        </ProfileRow>
+        <ProfileRow title="外觀" note="選擇畫面的明暗。">
           <Segmented
             label="外觀"
+            hideLabel
             value={theme}
             onChange={setTheme}
             options={[
@@ -45,10 +49,12 @@ export function ProfilePage() {
               { value: 'dark', label: '深色' },
             ]}
           />
-        </div>
-        <Row title={user?.name || '帳號'} note={user?.email ?? ''}>
-          <Button onClick={() => setLeaving(true)}>登出</Button>
-        </Row>
+        </ProfileRow>
+        <ProfileRow title={user?.name || '帳號'} note={user?.email ?? ''}>
+          <Button onClick={() => setLeaving(true)} className="justify-self-start md:justify-self-end">
+            登出
+          </Button>
+        </ProfileRow>
       </div>
       <ConfirmDialog
         open={leaving}
@@ -62,13 +68,3 @@ export function ProfilePage() {
     </>
   );
 }
-
-const Row = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => (
-  <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5">
-    <div className="min-w-0 flex-1 basis-56">
-      <h2 className="font-semibold">{title}</h2>
-      <p className="mt-0.5 text-sm leading-relaxed text-muted">{note}</p>
-    </div>
-    <div className="flex gap-2">{children}</div>
-  </section>
-);

@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './motion.css';
 @import './idle.css';
+@import './flap.css';
 @import './progress.css';
 @import './scrollbar.css';
 

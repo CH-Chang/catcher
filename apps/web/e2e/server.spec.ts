@@ -23,6 +23,8 @@ test('registers through the worker and keeps the record in D1', async ({ page, c
     { name: '__Host-session', value: token, domain: new URL(baseURL!).hostname, path: '/', secure: true, httpOnly: true, sameSite: 'Lax' },
   ]);
   await page.goto('/');
+  await expect(page.getByText(/台北時間 \d\d:\d\d:\d\d GMT\+8/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /已對時/ })).toBeVisible();
   await addPlan(page, '全部活動');
   await page.getByRole('button', { name: '開始登錄' }).click();
   await fillIdentity(page);

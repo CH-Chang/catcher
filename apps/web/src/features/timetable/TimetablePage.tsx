@@ -3,10 +3,10 @@ import type { PlanStatus } from '@catcher/core';
 import { Plus } from 'lucide-react';
 import { PageTitle } from '../../app/PageTitle';
 import { Button } from '../../ui/Button';
-import { Clock } from '../../ui/Clock';
 import { useNow } from '../../ui/use-now';
 import { PlanEditor } from '../plan-editor/PlanEditor';
-import { NextOpening } from './NextOpening';
+import { BankDirectory } from './BankDirectory';
+import { OpeningBoard } from './OpeningBoard';
 import { TimetableItem } from './TimetableItem';
 
 const sections: { status: PlanStatus; title: string }[] = [
@@ -21,6 +21,7 @@ export function TimetablePage() {
   const rows = createTimetable(plans, banks, records, now);
   return (
     <>
+      <OpeningBoard rows={rows} now={now} />
       <PageTitle
         action={
           plans.length > 0 && (
@@ -35,7 +36,6 @@ export function TimetablePage() {
       </PageTitle>
       {plans.length === 0 && (
         <div className="enter border-t-2 border-ink pt-8">
-          <Clock className="mb-8 size-28" />
           <h2 className="text-lg font-bold">還沒有要登錄的活動</h2>
           <p className="mt-2 max-w-md leading-relaxed text-muted">
             加入活動和開放時間，快開放時會提醒你。不確定活動名稱也可以選擇全部登錄。
@@ -46,7 +46,6 @@ export function TimetablePage() {
           </Button>
         </div>
       )}
-      <NextOpening rows={rows} now={now} />
       <div className="grid gap-9">
         {sections.map(({ status, title }) => {
           const items = rows.filter((row) => row.status === status);
@@ -66,6 +65,7 @@ export function TimetablePage() {
           );
         })}
       </div>
+      <BankDirectory />
       <PlanEditor />
     </>
   );

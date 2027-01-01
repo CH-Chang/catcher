@@ -27,30 +27,32 @@ export function IdentityForm({ submitLabel, onSaved, onCancel }: IdentityFormPro
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-5">
-      <TextField
-        label="身分證字號"
-        value={idNumber}
-        maxLength={10}
-        required
-        autoComplete="off"
-        spellCheck={false}
-        placeholder="A123456789"
-        onChange={(event) => setIdNumber(event.target.value.toUpperCase())}
-      />
-      <TextField
-        label="出生年月日"
-        value={formatBirthday(birthday)}
-        inputMode="numeric"
-        required
-        autoComplete="off"
-        placeholder="1990/01/31"
-        onChange={(event) => setBirthday(digitsOf(event.target.value))}
-      />
-      <p className="text-sm leading-relaxed text-muted">
+    <form onSubmit={submit} className="@container">
+      <div className="grid gap-5 @lg:grid-cols-2">
+        <TextField
+          label="身分證字號"
+          value={idNumber}
+          maxLength={10}
+          required
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="A123456789"
+          onChange={(event) => setIdNumber(event.target.value.toUpperCase())}
+        />
+        <TextField
+          label="出生年月日"
+          value={formatBirthday(birthday)}
+          inputMode="numeric"
+          required
+          autoComplete="off"
+          placeholder="1990/01/31"
+          onChange={(event) => setBirthday(digitsOf(event.target.value))}
+        />
+      </div>
+      <p className="mt-4 text-sm leading-relaxed text-muted">
         資料加密存在這台裝置，只有登錄時才會傳送給銀行，不會存進伺服器。
       </p>
-      <div className="flex justify-end gap-2">
+      <div className="mt-5 flex justify-end gap-2">
         {onCancel && (
           <Button variant="quiet" onClick={onCancel}>
             取消

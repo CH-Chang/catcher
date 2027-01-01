@@ -3,7 +3,7 @@ import { ArrowUpRight, Pencil } from 'lucide-react';
 import { BankLogo } from '../../ui/BankLogo';
 import { DateStamp } from '../../ui/DateStamp';
 import { Button, buttonClass, IconButton } from '../../ui/Button';
-import { formatDay, formatRemaining, formatTime } from '../../ui/format';
+import { formatDay, formatOpening, formatRemaining, formatTime } from '../../ui/format';
 
 interface TimetableItemProps {
   row: TimetableRow;
@@ -15,20 +15,21 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
   const { plan, bank, status, opensAt, isSoon } = row;
   const canRegister = status === 'open' || (status === 'waiting' && isSoon);
   return (
-    <li className="grid grid-cols-[4.5rem_1fr_auto_auto] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[6rem_1fr_auto_auto]">
+    <li className="grid grid-cols-[4.5rem_1fr_auto_auto] items-center gap-x-4 gap-y-3 py-4 transition-colors hover:bg-ink/4 sm:grid-cols-[6rem_1fr_auto_auto] lg:grid-cols-[8rem_1fr_11rem_13rem_2.75rem]">
       <Opening row={row} />
       <div className="flex min-w-0 items-center gap-3">
         <BankLogo bank={bank} className="size-10 max-sm:hidden" />
         <div className="min-w-0">
-          <p className="truncate font-semibold">{plan.name}</p>
+          <p className="truncate font-bold sm:text-lg">{plan.name}</p>
           <p className="truncate text-sm text-muted">
             {bank.name}
             {opensAt && status === 'waiting' && `，${formatRemaining(opensAt.getTime() - now.getTime())}`}
           </p>
         </div>
       </div>
+      <p className="text-sm text-muted max-lg:hidden">{formatOpening(plan.opening)}</p>
       {canRegister && (
-        <div className="flex gap-2 max-sm:order-last max-sm:col-span-full max-sm:*:flex-1">
+        <div className="flex justify-end gap-2 max-sm:order-last max-sm:col-span-full max-sm:*:flex-1">
           {bank.assisted ? (
             <Button variant="primary" onClick={() => startRun(plan)}>
               {status === 'open' ? '開始登錄' : '先輸入驗證碼'}
@@ -38,11 +39,11 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
           )}
         </div>
       )}
-      {row.registeredAt && <DateStamp date={row.registeredAt} className="size-13 max-sm:col-start-3 max-sm:row-start-1" />}
+      {row.registeredAt && <DateStamp date={row.registeredAt} className="size-13 justify-self-end lg:col-start-4 max-sm:col-start-3 max-sm:row-start-1" />}
       <IconButton
         aria-label={`編輯${plan.name}`}
         onClick={onEdit}
-        className={`sm:col-start-4 ${row.registeredAt ? 'max-sm:col-start-4' : ''}`}
+        className="col-start-4 lg:col-start-5"
       >
         <Pencil size={17} />
       </IconButton>

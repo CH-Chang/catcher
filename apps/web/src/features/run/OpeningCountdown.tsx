@@ -5,10 +5,10 @@ import { useWakeLock } from '../../ui/use-wake-lock';
 
 const finalSeconds = 10_000;
 
-export function OpeningCountdown({ opensAt, clockOffset }: { opensAt: Date; clockOffset: number }) {
+export function OpeningCountdown({ opensAt }: { opensAt: Date }) {
   useWakeLock();
-  const now = useNow(250);
-  const remaining = opensAt.getTime() - clockOffset - now.getTime();
+  const now = useNow();
+  const remaining = opensAt.getTime() - now.getTime();
   return (
     <div className="text-center">
       <p className="text-muted">驗證完成，{formatTime(opensAt)} 開放後會立刻送出</p>

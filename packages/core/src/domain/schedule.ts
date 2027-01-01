@@ -56,6 +56,11 @@ const sameMonth = (a: Date, b: Date) => {
 
 const sameDay = (a: Date, b: Date) => sameMonth(a, b) && taipeiDate(a).day === taipeiDate(b).day;
 
+function endOfDay(date: Date) {
+  const { year, month, day } = taipeiDate(date);
+  return new Date(Date.UTC(year, month, day + 1) - taipeiOffset);
+}
+
 function isWithinOpening(opening: Opening, now: Date) {
   const previous = previousOpening(opening, now);
   if (!previous) return false;
@@ -68,6 +73,7 @@ export type PlanStatus = 'open' | 'waiting' | 'done';
 export interface PlanProgress {
   status: PlanStatus;
   opensAt: Date | null;
+  closesAt: Date | null;
   registeredAt: Date | null;
 }
 
@@ -78,7 +84,9 @@ export function planProgress(plan: Plan, records: RegistrationRecord[], now: Dat
     .map((record) => new Date(record.createdAt));
   const opensAt = nextOpening(opening, now);
   const isDone = opening.type === 'once' ? registered.length > 0 : registered.some((date) => sameMonth(date, now));
-  if (isDone) return { status: 'done', opensAt, registeredAt: registered[0] };
-  if (opening.type === 'always') return { status: 'open', opensAt: null, registeredAt: null };
-  return { status: isWithinOpening(opening, now) ? 'open' : 'waiting', opensAt, registeredAt: null };
+  if (isDone) return { status: 'done', opensAt, closesAt: null, registeredAt: registered[0] };
+  if (opening.type === 'always') return { status: 'open', opensAt: null, closesAt: null, registeredAt: null };
+  if (!isWithinOpening(opening, now)) return { status: 'waiting', opensAt, closesAt: null, registeredAt: null };
+  const closesAt = opening.type === 'monthly' && opening.closesSameDay ? endOfDay(now) : null;
+  return { status: 'open', opensAt, closesAt, registeredAt: null };
 }

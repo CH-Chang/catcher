@@ -47,6 +47,7 @@ describe('schedule', () => {
     expect(statusAt('2027-01-01T07:59')).toBe('waiting');
     expect(statusAt('2027-01-01T23:59')).toBe('open');
     expect(statusAt('2027-01-02T00:00')).toBe('waiting');
+    expect(planProgress(sameDay, [], at('2027-01-01T12:00')).closesAt).toEqual(at('2027-01-02T00:00'));
   });
 
   it('knows when a plan is inside its reminder window', () => {

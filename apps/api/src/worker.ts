@@ -14,13 +14,18 @@ interface Env {
   SESSION_SECRET: string;
   VAPID_KEY: string;
   DEMO_BANK?: string;
+  LOCAL_SIGN_IN?: string;
 }
 
 const openRepositories = (env: Env) => createSqlRepositories(createD1Driver(env.DB));
 
 const openWebPush = (env: Env) => createWebPush(env.VAPID_KEY, 'https://github.com/CH-Chang/catcher');
 
-function createServer(env: Env) {
+const localUser = { id: 'local', name: '本機測試', email: '', picture: '' };
+
+const allowsLocalSignIn = (env: Env, url: string) => env.LOCAL_SIGN_IN === 'true' && new URL(url).hostname === 'localhost';
+
+function createServer(env: Env, isLocal: boolean) {
   const connectors = createConnectors((url, init) => fetch(url, init));
   const dependencies: Dependencies = {
     repositories: openRepositories(env),
@@ -32,6 +37,7 @@ function createServer(env: Env) {
   };
   return createApp({
     googleClientId: env.GOOGLE_CLIENT_ID,
+    localUser: isLocal ? localUser : null,
     pushKey: openWebPush(env).publicKey,
     sessionSecret: env.SESSION_SECRET,
     secureCookies: true,
@@ -45,7 +51,7 @@ let server: ReturnType<typeof createServer> | undefined;
 
 export default {
   fetch(request: Request, env: Env) {
-    server ??= createServer(env);
+    server ??= createServer(env, allowsLocalSignIn(env, request.url));
     return server.fetch(request);
   },
   async scheduled(_event: unknown, env: Env) {
