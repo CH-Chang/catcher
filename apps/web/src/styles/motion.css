@@ -6,6 +6,7 @@
 .press {
   transition:
     transform 420ms var(--spring),
+    background-size 420ms var(--glide),
     color 180ms,
     background-color 180ms,
     border-color 180ms,
@@ -17,11 +18,24 @@
   transition-duration: 80ms;
 }
 
+.sweep {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+  background-size: 0% 100%;
+}
+
 .press svg {
   transition: transform 420ms var(--spring);
 }
 
 @media (hover: hover) {
+  .sweep:hover:not(:disabled) {
+    color: var(--on-accent);
+    background-position: 0 0;
+    background-size: 100% 100%;
+  }
+
   .press:hover:not(:disabled) .lucide-plus,
   .press:hover:not(:disabled) .lucide-x {
     transform: rotate(90deg);
@@ -72,7 +86,7 @@
 }
 
 .topbar {
-  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--canvas) 90%, transparent);
   animation: topbar linear both;
   animation-timeline: scroll();
   animation-range: 0 56px;
@@ -102,7 +116,7 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgb(8 14 18 / 0);
+  background: rgb(0 0 0 / 0);
   transition:
     background-color 300ms,
     overlay 320ms allow-discrete,
@@ -110,7 +124,7 @@ dialog::backdrop {
 }
 
 dialog[open]::backdrop {
-  background: rgb(8 14 18 / 0.5);
+  background: rgb(0 0 0 / 0.45);
 }
 
 @starting-style {
@@ -120,7 +134,7 @@ dialog[open]::backdrop {
   }
 
   dialog[open]::backdrop {
-    background: rgb(8 14 18 / 0);
+    background: rgb(0 0 0 / 0);
   }
 }
 
@@ -175,8 +189,7 @@ dialog[open]::backdrop {
 
 @keyframes topbar {
   to {
-    border-color: var(--line);
-    background: var(--surface);
+    box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.5);
   }
 }
 

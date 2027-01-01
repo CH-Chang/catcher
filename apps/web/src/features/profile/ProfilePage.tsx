@@ -24,7 +24,7 @@ export function ProfilePage() {
   return (
     <>
       <PageTitle>個人設定</PageTitle>
-      <div className="stagger divide-y divide-line border-y border-line">
+      <div className="stagger divide-y divide-line border-t-2 border-b border-t-ink border-b-line">
         <IdentitySection />
         <Row title="開放提醒" note={reminderNotes[reminders]}>
           <Switch

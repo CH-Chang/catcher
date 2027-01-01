@@ -25,7 +25,7 @@ export function RunSteps({ run: { phase, purpose } }: { run: Run }) {
     <ol className="mb-6 grid grid-cols-4 gap-1.5 text-sm">
       {steps[purpose].map((step, index) => (
         <li key={step} aria-current={index === position ? 'step' : undefined}>
-          <span className="block h-1 overflow-hidden rounded-full bg-sunken">
+          <span className="block h-0.5 overflow-hidden bg-line">
             <span
               className="block h-full origin-left bg-accent transition-transform duration-600 ease-glide"
               style={{ transform: `scaleX(${index < position ? 1 : index === position ? 0.5 : 0})` }}

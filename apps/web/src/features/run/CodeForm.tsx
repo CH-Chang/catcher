@@ -45,7 +45,7 @@ export function CodeForm({ challenge, message }: { challenge: Challenge; message
         value={code}
         aria-describedby="code-note"
         onChange={(event) => enter(event.target.value)}
-        className={`field h-16 text-center text-3xl font-bold tracking-[0.5em] tabular-nums ${message ? 'shake' : ''}`}
+        className={`field h-16 text-center font-figure text-3xl font-bold tracking-[0.5em] tabular-nums ${message ? 'shake' : ''}`}
       />
       <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
         {message || '輸入完會自動送出，並視為同意銀行的活動辦法。'}

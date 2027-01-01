@@ -12,7 +12,7 @@ export function IdentitySection() {
   const stopEditing = () => setEditing(false);
   return (
     <section aria-labelledby="identity-title" className="py-6">
-      <h2 id="identity-title" className="mb-5 text-xl font-bold">
+      <h2 id="identity-title" className="mb-4 font-bold">
         登錄資料
       </h2>
       {identity && !editing ? (

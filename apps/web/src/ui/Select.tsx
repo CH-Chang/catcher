@@ -115,7 +115,7 @@ export function Select<Value extends string | number>({ options, value, onChange
           setActive(Math.max(selected, 0));
         }}
         onToggle={(event) => setOpen(event.newState === 'open')}
-        className="popover fixed m-0 max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface p-1 text-ink shadow-xl shadow-black/10"
+        className="popover fixed m-0 max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface p-1 text-ink shadow-[0_24px_60px_-20px_rgb(0_0_0/0.4)]"
       >
         {options.map((option, index) => (
           <div
@@ -126,7 +126,7 @@ export function Select<Value extends string | number>({ options, value, onChange
             data-active={index === active || undefined}
             onPointerMove={() => setActive(index)}
             onClick={() => choose(index)}
-            className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md px-2.5 transition-colors active:bg-accent-soft aria-selected:font-semibold data-active:bg-sunken"
+            className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md px-2.5 transition-colors active:bg-line aria-selected:font-semibold data-active:bg-sunken"
           >
             <span className="flex min-w-0 items-center gap-2.5">
               {option.icon}

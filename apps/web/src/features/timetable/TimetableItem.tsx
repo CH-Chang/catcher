@@ -1,6 +1,7 @@
 import { markRegistered, startRun, usePending, type TimetableRow } from '@catcher/client';
 import { ArrowUpRight, Pencil } from 'lucide-react';
 import { BankLogo } from '../../ui/BankLogo';
+import { DateStamp } from '../../ui/DateStamp';
 import { Button, buttonClass, IconButton } from '../../ui/Button';
 import { formatDay, formatRemaining, formatTime } from '../../ui/format';
 
@@ -14,7 +15,7 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
   const { plan, bank, status, opensAt, isSoon } = row;
   const canRegister = status === 'open' || (status === 'waiting' && isSoon);
   return (
-    <li className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[7rem_1fr_auto_auto]">
+    <li className="grid grid-cols-[4.5rem_1fr_auto_auto] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[6rem_1fr_auto_auto]">
       <Opening row={row} />
       <div className="flex min-w-0 items-center gap-3">
         <BankLogo bank={bank} className="size-10 max-sm:hidden" />
@@ -22,7 +23,7 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
           <p className="truncate font-semibold">{plan.name}</p>
           <p className="truncate text-sm text-muted">
             {bank.name}
-            {opensAt && status !== 'done' && `，${formatRemaining(opensAt.getTime() - now.getTime())}`}
+            {opensAt && status === 'waiting' && `，${formatRemaining(opensAt.getTime() - now.getTime())}`}
           </p>
         </div>
       </div>
@@ -37,10 +38,11 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
           )}
         </div>
       )}
+      {row.registeredAt && <DateStamp date={row.registeredAt} className="size-13 max-sm:col-start-3 max-sm:row-start-1" />}
       <IconButton
         aria-label={`編輯${plan.name}`}
         onClick={onEdit}
-        className="sm:col-start-4"
+        className={`sm:col-start-4 ${row.registeredAt ? 'max-sm:col-start-4' : ''}`}
       >
         <Pencil size={17} />
       </IconButton>
@@ -49,11 +51,11 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
 }
 
 function Opening({ row: { status, opensAt } }: { row: TimetableRow }) {
-  if (status === 'open') return <span className="text-2xl font-bold text-accent">開放中</span>;
-  if (!opensAt) return <span className="text-2xl font-bold text-muted">完成</span>;
+  if (status === 'open') return <span className="text-lg font-bold text-accent">開放中</span>;
+  if (!opensAt) return <span className="text-lg text-muted">完成</span>;
   return (
     <time dateTime={opensAt.toISOString()} className={status === 'done' ? 'text-muted' : ''}>
-      <span className="block text-2xl leading-tight font-bold tabular-nums">{formatTime(opensAt)}</span>
+      <span className="block font-figure text-2xl leading-tight font-bold">{formatTime(opensAt)}</span>
       <span className="text-sm text-muted tabular-nums">{formatDay(opensAt)}</span>
     </time>
   );

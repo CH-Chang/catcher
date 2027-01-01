@@ -23,7 +23,7 @@ export function Toaster() {
           key={toast.id}
           ref={ref}
           popover="manual"
-          className="popover fixed inset-x-0 top-4 mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-lg bg-ink text-canvas shadow-xl shadow-black/20"
+          className="popover fixed inset-x-0 top-4 mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-lg bg-ink text-canvas shadow-[0_24px_60px_-20px_rgb(0_0_0/0.5)]"
         >
           <button type="button" onClick={() => dismissToast(toast.id)} className="press flex min-h-12 items-center gap-2.5 px-4 text-left text-sm font-semibold">
             <Icon size={18} aria-hidden className="shrink-0" />

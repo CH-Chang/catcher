@@ -1,6 +1,7 @@
 import { signIn, useCatcher, usePending } from '@catcher/client';
 import { useEffect, useRef, useState } from 'react';
 import { Brand } from '../../app/Brand';
+import { BrandMark } from '../../app/BrandMark';
 import { renderGoogleButton } from '../../platform/google-button';
 import { Button } from '../../ui/Button';
 import { Progress } from '../../ui/Progress';
@@ -16,8 +17,11 @@ export function SignInPage() {
   return (
     <main className="mx-auto grid min-h-dvh max-w-5xl content-center gap-12 px-6 py-12 md:grid-cols-2 md:items-center md:gap-20">
       <div className="enter">
-        <Brand />
-        <h1 className="mt-8 text-4xl leading-tight font-bold tracking-tight text-balance">
+        <BrandMark />
+        <p className="mt-4">
+          <Brand />
+        </p>
+        <h1 className="mt-8 text-3xl leading-snug font-bold text-balance">
           活動幾點開放登錄，
           <br />
           都排在一張時刻表上
@@ -29,11 +33,11 @@ export function SignInPage() {
           {method?.type === 'google' ? <GoogleSignIn clientId={method.clientId} /> : <DeviceSignIn />}
         </div>
       </div>
-      <ol aria-hidden className="stagger divide-y divide-line border-y border-line">
+      <ol aria-hidden className="stagger divide-y divide-line border-t-2 border-b border-t-ink border-b-line">
         {sample.map(({ time, day, name, bank }) => (
           <li key={time} className="grid grid-cols-[6.5rem_1fr] items-center gap-4 py-5">
             <span>
-              <span className="block text-2xl font-bold tabular-nums">{time}</span>
+              <span className="block font-figure text-2xl font-bold">{time}</span>
               <span className="text-sm text-muted">{day}</span>
             </span>
             <span>

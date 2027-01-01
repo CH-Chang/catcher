@@ -16,12 +16,12 @@ export function RecordsPage() {
   return (
     <>
       <PageTitle>紀錄</PageTitle>
-      {months.length === 0 && <p className="enter border-y border-line py-14 text-muted">完成登錄後，結果會列在這裡。</p>}
+      {months.length === 0 && <p className="enter border-t-2 border-ink py-8 text-muted">完成登錄後，結果會列在這裡。</p>}
       <div className="grid gap-10">
         {months.map(([month, items = []]) => (
           <section key={month} aria-label={month}>
-            <h2 className="mb-2 font-bold">{month}</h2>
-            <ul className="scroll-reveal divide-y divide-line border-y border-line">
+            <h2 className="border-b-2 border-ink pb-2 font-bold">{month}</h2>
+            <ul className="scroll-reveal divide-y divide-line border-b border-line">
               {items.map((record) => (
                 <RecordItem key={record.id} record={record} />
               ))}

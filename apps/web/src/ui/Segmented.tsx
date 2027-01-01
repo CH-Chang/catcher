@@ -14,18 +14,18 @@ export function Segmented<Value extends string>({ label, options, value, onChang
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
       <div
-        className="relative grid rounded-lg bg-sunken p-1"
+        className="relative grid bg-ink/5 p-1"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 rounded-md bg-surface shadow-sm transition-transform duration-400 ease-glide"
+          className="absolute inset-y-1 left-1 rounded-md bg-ink transition-transform duration-400 ease-glide"
           style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${selected * 100}%)` }}
         />
         {options.map((option) => (
           <label
             key={option.value}
-            className="press relative grid min-h-9 cursor-pointer place-items-center rounded-md px-2 text-center text-sm font-semibold text-muted outline-accent hover:text-ink has-checked:text-ink has-focus-visible:outline-2"
+            className="press relative grid min-h-9 cursor-pointer place-items-center rounded-md px-2 text-center text-sm font-semibold text-muted outline-accent hover:text-ink has-checked:text-canvas has-focus-visible:outline-2"
           >
             <input
               type="radio"

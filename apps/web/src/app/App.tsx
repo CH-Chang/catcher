@@ -6,12 +6,14 @@ import { RunDialog } from '../features/run/RunDialog';
 import { SignInPage } from '../features/sign-in/SignInPage';
 import { TimetablePage } from '../features/timetable/TimetablePage';
 import { Button } from '../ui/Button';
+import { DriftingSlips } from '../ui/DriftingSlips';
 import { Toaster } from '../ui/Toaster';
 import { LoadingPage } from './LoadingPage';
 import { Navigation } from './Navigation';
 
 export const App = () => (
   <>
+    <DriftingSlips />
     <Content />
     <Toaster />
   </>
@@ -35,7 +37,7 @@ function Content() {
   return (
     <>
       <Navigation />
-      <main className="mx-auto max-w-4xl px-4 pt-6 pb-28 sm:px-8 sm:pt-10 sm:pb-16">
+      <main className="mx-auto max-w-4xl px-4 pt-5 pb-16 sm:px-8 sm:pt-8">
         <Switch>
           <Route path="/records" component={RecordsPage} />
           <Route path="/profile" component={ProfilePage} />

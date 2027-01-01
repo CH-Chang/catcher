@@ -16,9 +16,9 @@ export const Checkbox = ({ checked, disabled, onChange, children }: CheckboxProp
       onChange={(event) => onChange(event.target.checked)}
       className="peer sr-only"
     />
-    <span className="grid size-5 shrink-0 place-items-center rounded border-2 border-muted transition-colors peer-checked:border-accent peer-checked:bg-accent">
+    <span className="grid size-5 shrink-0 place-items-center rounded border border-muted transition-colors peer-checked:border-ink peer-checked:bg-ink">
       {checked && (
-        <svg viewBox="0 0 16 16" aria-hidden className="size-4 fill-none stroke-on-accent stroke-[2.5]">
+        <svg viewBox="0 0 16 16" aria-hidden className="size-4 fill-none stroke-canvas stroke-[2.5]">
           <path d="M3.5 8.5 6.5 11.5 12.5 5" pathLength={1} className="draw" />
         </svg>
       )}

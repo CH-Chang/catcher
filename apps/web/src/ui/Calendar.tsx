@@ -23,7 +23,7 @@ export function Calendar({ value, min, onChange }: CalendarProps) {
   const firstWeekday = new Date(Date.UTC(year, index - 1, 1)).getUTCDay();
   const length = new Date(Date.UTC(year, index, 0)).getUTCDate();
   return (
-    <div className="rounded-lg border border-line p-2">
+    <div className="bg-ink/5 p-2">
       <div className="flex items-center justify-between">
         <IconButton aria-label="上個月" disabled={month <= monthOf(min)} onClick={() => setMonth(shiftMonth(month, -1))} className="disabled:opacity-30">
           <ChevronLeft size={18} />

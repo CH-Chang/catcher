@@ -68,6 +68,7 @@ export type PlanStatus = 'open' | 'waiting' | 'done';
 export interface PlanProgress {
   status: PlanStatus;
   opensAt: Date | null;
+  registeredAt: Date | null;
 }
 
 export function planProgress(plan: Plan, records: RegistrationRecord[], now: Date): PlanProgress {
@@ -77,7 +78,7 @@ export function planProgress(plan: Plan, records: RegistrationRecord[], now: Dat
     .map((record) => new Date(record.createdAt));
   const opensAt = nextOpening(opening, now);
   const isDone = opening.type === 'once' ? registered.length > 0 : registered.some((date) => sameMonth(date, now));
-  if (isDone) return { status: 'done', opensAt };
-  if (opening.type === 'always') return { status: 'open', opensAt: null };
-  return { status: isWithinOpening(opening, now) ? 'open' : 'waiting', opensAt };
+  if (isDone) return { status: 'done', opensAt, registeredAt: registered[0] };
+  if (opening.type === 'always') return { status: 'open', opensAt: null, registeredAt: null };
+  return { status: isWithinOpening(opening, now) ? 'open' : 'waiting', opensAt, registeredAt: null };
 }
