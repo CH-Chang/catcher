@@ -17,6 +17,7 @@ import { feib } from './feib/info';
 import { createFirstConnector } from './first/connector';
 import { first } from './first/info';
 import { fubon } from './fubon/info';
+import { createHncbConnector } from './hncb/connector';
 import { hncb } from './hncb/info';
 import { hsbc } from './hsbc/info';
 import type { Fetch } from './http/bank-session';
@@ -34,6 +35,7 @@ import { standardchartered } from './standardchartered/info';
 import { sunny } from './sunny/info';
 import { taishin } from './taishin/info';
 import { tbb } from './tbb/info';
+import { createTcbConnector } from './tcb/connector';
 import { tcb } from './tcb/info';
 import { tcbbank } from './tcbbank/info';
 import { ubot } from './ubot/info';
@@ -79,8 +81,10 @@ export const createConnectors = (fetch: Fetch): BankConnectors => ({
   esun: createEsunConnector(fetch),
   feib: createFeibConnector(fetch),
   first: createFirstConnector(fetch),
+  hncb: createHncbConnector(fetch),
   kgi: createKgiConnector(fetch),
   landbank: createLandbankConnector(fetch),
   mega: createMegaConnector(fetch),
   scsb: createScsbConnector(fetch),
+  tcb: createTcbConnector(fetch),
 });
