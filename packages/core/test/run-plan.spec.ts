@@ -67,6 +67,48 @@ describe('unattended run', () => {
     expect(time).toBe(opensAt.getTime() + 20 * 60_000);
   });
 
+  describe('when the bank lists the campaign late', () => {
+    const minutes = (count: number) => opensAt.getTime() + count * 60_000;
+    const listFrom = (start: number, before: Campaign[] = []) =>
+      registration.listCampaigns.mockImplementation(async () => ({ session: 's', campaigns: time >= start ? campaigns : before }));
+
+    it('keeps looking and registers soon after it appears', async () => {
+      listFrom(minutes(2), [campaigns[2], { id: '0', name: '旅遊 上期', registered: true }]);
+      expect((await runPlan(plan, opensAt, host())).status).toBe('done');
+      expect(registration.submit).toHaveBeenCalledExactlyOnceWith('bank', 's', ['1', '2'], '');
+      expect(time).toBeLessThanOrEqual(minutes(2) + 15_000);
+    });
+
+    it('hands over to the user after three minutes', async () => {
+      listFrom(Infinity);
+      expect((await runPlan(plan, opensAt, host())).status).toBe('needs-user');
+      expect(time).toBe(minutes(3));
+      expect(registration.listCampaigns.mock.calls.length).toBeLessThan(25);
+    });
+
+    it('keeps looking while the bank is busy and verifies again after the session expires', async () => {
+      let hasExpired = false;
+      registration.listCampaigns.mockImplementation(async () => {
+        if (time < opensAt.getTime()) return { session: 's', campaigns: [] };
+        if (time < minutes(1)) throw new CatcherError('bank-busy', '銀行忙碌中');
+        if (!hasExpired) {
+          hasExpired = true;
+          throw new CatcherError('session-expired', '連線已過期');
+        }
+        return { session: 's', campaigns: time >= minutes(2) ? campaigns : [] };
+      });
+      expect((await runPlan(plan, opensAt, host())).status).toBe('done');
+      expect(registration.verify).toHaveBeenCalledTimes(2);
+    });
+
+    it('checks only a few times when it was woken up long after the opening', async () => {
+      time = minutes(20);
+      listFrom(Infinity);
+      expect((await runPlan(plan, opensAt, host())).status).toBe('needs-user');
+      expect(registration.listCampaigns).toHaveBeenCalledTimes(6);
+    });
+  });
+
   it('asks nobody when the bank needs no code', async () => {
     registration.open.mockResolvedValue({ session: 's', challenge: null });
     expect((await runPlan(plan, opensAt, host())).status).toBe('done');

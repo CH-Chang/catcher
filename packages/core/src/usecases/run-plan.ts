@@ -16,6 +16,8 @@ export interface PlanRun {
   submissions: Submission[];
 }
 
+const lateListingTime = 3 * 60_000;
+
 const needsUser = (submissions: Submission[] = []): PlanRun => ({ status: 'needs-user', submissions });
 
 export function runPlan(plan: Plan, opensAt: Date, host: UnattendedHost): Promise<PlanRun> {
@@ -31,7 +33,7 @@ async function runOnce(plan: Plan, opensAt: Date, host: UnattendedHost, solver: 
   const verified = await attempt(host, () => registration.verify(plan.bankId, session, identity, code));
   if (challenge) solver.accept();
   const held = await holdSession(host, plan, verified, opensAt.getTime());
-  const listing = await listOpenedCampaigns(host, plan, held.session);
+  const listing = await listOpenedCampaigns(host, plan, held.session, opensAt.getTime() + lateListingTime);
   const matched = selectCampaigns(listing.campaigns, plan.filter);
   const ready = matched.filter((campaign) => canRegister(campaign, host.now()));
   if (matched.length && matched.every(({ registered }) => registered)) return { status: 'done', submissions: [] };

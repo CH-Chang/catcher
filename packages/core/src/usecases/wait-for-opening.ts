@@ -18,6 +18,7 @@ export interface Listing {
 }
 
 const listingAttempts = 6;
+const listingInterval = 15_000;
 const keepAliveInterval = 90_000;
 const quietTime = 20_000;
 
@@ -42,13 +43,24 @@ export async function holdSession(host: RunHost, { bankId }: Plan, listing: List
   return current;
 }
 
-export async function listOpenedCampaigns(host: RunHost, { bankId, filter }: Plan, session: string): Promise<Listing> {
+export async function listOpenedCampaigns(
+  host: RunHost,
+  { bankId, filter }: Plan,
+  session: string,
+  until = 0,
+): Promise<Listing> {
   let current = session;
   for (let count = 1; ; count += 1) {
-    const listing = await attempt(host, () => host.registration.listCampaigns(bankId, current));
-    const isReady = selectCampaigns(listing.campaigns, filter).some((campaign) => canRegister(campaign, host.now()));
-    if (isReady || count === listingAttempts) return listing;
-    current = listing.session;
-    await host.sleep(retryDelay(count), host.signal);
+    const isLast = () => count >= listingAttempts && host.now() >= until;
+    try {
+      const listing = await attempt(host, () => host.registration.listCampaigns(bankId, current));
+      const isReady = selectCampaigns(listing.campaigns, filter).some((campaign) => canRegister(campaign, host.now()));
+      if (isReady || isLast()) return listing;
+      current = listing.session;
+    } catch (error) {
+      if (host.signal?.aborted || !toCatcherError(error).retryable || host.now() >= until) throw error;
+    }
+    const delay = count < listingAttempts ? retryDelay(count) : Math.min(listingInterval, until - host.now());
+    await host.sleep(delay, host.signal);
   }
 }
