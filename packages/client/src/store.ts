@@ -73,6 +73,7 @@ export interface CatcherState {
   toast: Toast | null;
   clock: Clock;
   version: string | null;
+  isLeaving: boolean;
   update: Update | null;
 }
 
@@ -100,6 +101,7 @@ export const useCatcher = create<CatcherState>()(() => ({
   toast: null,
   clock: { offset: 0, accuracy: null },
   version: null,
+  isLeaving: false,
   update: null,
 }));
 

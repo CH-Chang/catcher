@@ -2,6 +2,7 @@ import { startApp, useCatcher } from '@catcher/client';
 import { Route, Switch } from 'wouter';
 import { BatteryDialog } from '../features/battery/BatteryDialog';
 import { BanksPage } from '../features/banks/BanksPage';
+import { LeaveDialog } from '../features/leave/LeaveDialog';
 import { PlanEditor } from '../features/plan-editor/PlanEditor';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { RecordsPage } from '../features/records/RecordsPage';
@@ -61,6 +62,7 @@ function SignedInPages() {
       <PlanEditor />
       <RunDialog />
       <UpdateDialog />
+      <LeaveDialog />
       <BatteryDialog />
     </>
   );

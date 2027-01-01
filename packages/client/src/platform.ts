@@ -71,6 +71,7 @@ export interface Platform {
   scheduler?: Scheduler;
   updates?: AppUpdates;
   tick?(): void;
+  leave?(): void;
   battery?: Battery;
   prepareCodeReader?(): Promise<void>;
   readCode?(image: string): Promise<string>;

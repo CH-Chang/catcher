@@ -1,3 +1,4 @@
+import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
 import { Haptics } from '@capacitor/haptics';
 import { createConnectors } from '@catcher/banks';
@@ -6,16 +7,19 @@ import { createDevicePlatform, deviceUser } from '../device-platform';
 import { createBankFetch, type SendToBank } from './bank-fetch';
 import { nativeBattery } from './native-battery';
 import { nativeCodeReader } from './native-code-reader';
+import { followBackButton } from './follow-back-button';
 import { createSecureStorage, createSecureVault, type SecureStore } from './secure-store';
 import { followNotices, nativeReminders, nativeScheduler } from './native-background';
 import { nativeUpdates } from './native-updates';
+
+const tickDuration = 10;
 
 const secureStore = registerPlugin<SecureStore>('SecureStore');
 const bankHttp = registerPlugin<{ send: SendToBank }>('BankHttp');
 
 export function createNativePlatform(): Platform {
   followNotices();
-  void Haptics.selectionStart();
+  followBackButton();
   const device = createDevicePlatform(
     createConnectors(createBankFetch(bankHttp.send)),
     createSecureStorage(secureStore),
@@ -28,7 +32,8 @@ export function createNativePlatform(): Platform {
     reminders: nativeReminders,
     scheduler: nativeScheduler,
     updates: nativeUpdates,
-    tick: () => void Haptics.selectionChanged(),
+    tick: () => void Haptics.vibrate({ duration: tickDuration }),
+    leave: () => void App.exitApp(),
     battery: nativeBattery,
   };
 }
