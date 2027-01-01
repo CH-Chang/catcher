@@ -14,7 +14,8 @@ function followPlans() {
 
 export async function startApp() {
   followPlans();
-  useCatcher.setState({ status: 'loading' });
+  const { connections } = platform();
+  useCatcher.setState({ status: 'loading', connection: connections.read(), unavailable: connections.unavailable });
   try {
     const { user, method } = await platform().auth.restore();
     useCatcher.setState({ method });

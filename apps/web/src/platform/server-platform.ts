@@ -1,5 +1,6 @@
 import type { Platform, User } from '@catcher/client';
 import { CatcherError } from '@catcher/core';
+import { createConnections } from './connections';
 import { createPushReminders } from './push-reminders';
 import { callApi, serverGateway } from './server-api';
 import { deviceVault } from './device-vault';
@@ -31,5 +32,6 @@ export const createServerPlatform = (): Platform => ({
     signOut: () => callApi('session', { method: 'DELETE' }),
   },
   vault: deviceVault,
+  connections: createConnections({ device: '瀏覽器不允許網頁直接連到銀行，請改用 Android App。' }),
   reminders: createPushReminders(serverGateway.devices, async () => (await readConfig()).pushKey),
 });

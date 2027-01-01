@@ -29,13 +29,36 @@ pnpm dev
 | `packages/client` | 畫面共用的狀態，`src/actions` 一個 action 一個檔案 |
 | `apps/api` | Cloudflare Worker |
 | `apps/web` | React 網頁 |
+| `apps/mobile` | Capacitor 打包的 Android App，畫面與網頁共用 |
 
 ```text
 畫面 → actions → Gateway ─┬─ API → usecases → D1、銀行
                           └─ 直接執行 usecases → 裝置儲存空間
 ```
 
-React Native 沿用 `packages/client`，實作 `packages/client/src/platform.ts` 的 `Platform` 並呼叫 `configurePlatform` 即可。
+平台差異都在 `packages/client/src/platform.ts` 的 `Platform`，網頁與 App 的實作放在 `apps/web/src/platform`。
+
+## 連線方式
+
+| | 從裝置直接連線 | 由伺服器代為連線 |
+|---|---|---|
+| 網頁 | 不行，瀏覽器會擋下跨網站的連線 | 可以 |
+| Android App | 可以 | 還沒開放，要先有 App 的 Google 登入 |
+
+第一次開啟時選擇，之後在個人設定更改。
+
+## Android App
+
+需要 JDK 21 與 Android SDK，並設定 `JAVA_HOME` 與 `ANDROID_HOME`。
+
+| 指令 | 用途 |
+|---|---|
+| `pnpm --filter @catcher/mobile run apk` | 打包測試用 APK，放在 `apps/mobile/android/app/build/outputs/apk/debug` |
+| `pnpm --filter @catcher/mobile start` | 打包並安裝到手機或模擬器 |
+| `pnpm --filter @catcher/mobile run open` | 用 Android Studio 開啟 |
+| `pnpm --filter @catcher/mobile run release` | 打包正式版 APK 與 AAB |
+
+正式版用環境變數 `ANDROID_KEYSTORE_FILE`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS` 簽章。GitHub Actions 的 `Android` 也會打包，正式版需要 secrets `ANDROID_KEYSTORE`（keystore 檔的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`。
 
 ## 登錄流程
 
@@ -52,7 +75,7 @@ React Native 沿用 `packages/client`，實作 `packages/client/src/platform.ts`
 
 ### 背景登錄
 
-等待開放、讀取活動與送出都在 `packages/core/src/usecases`，不依賴畫面。網頁目前只有提醒；手機 App 實作 `Platform` 的 `scheduler` 就能在背景登錄：
+等待開放、讀取活動與送出都在 `packages/core/src/usecases`，不依賴畫面。目前網頁與 App 都只有提醒；App 補上背景服務並實作 `Platform` 的 `scheduler`，就能在背景登錄：
 
 | 接口 | App 要做的事 |
 |---|---|

@@ -7,6 +7,8 @@ const secret = new TextEncoder().encode('e2e-session-secret-that-is-only-used-in
 test('shows the Google sign-in when signed out', async ({ page }) => {
   await page.route('https://accounts.google.com/**', (route) => route.abort());
   await page.goto('/');
+  await expect(page.getByRole('radio', { name: '從這台裝置直接連線' })).toBeDisabled();
+  await page.getByRole('button', { name: '繼續' }).click();
   await expect(page.getByRole('heading', { name: /活動幾點開放登錄/ })).toBeVisible();
   await expect(page.getByText('無法載入 Google 登入。')).toBeVisible();
 });
@@ -23,6 +25,8 @@ test('registers through the worker and keeps the record in D1', async ({ page, c
     { name: '__Host-session', value: token, domain: new URL(baseURL!).hostname, path: '/', secure: true, httpOnly: true, sameSite: 'Lax' },
   ]);
   await page.goto('/');
+  await expect(page.getByRole('radio', { name: '從這台裝置直接連線' })).toBeDisabled();
+  await page.getByRole('button', { name: '繼續' }).click();
   await expect(page.getByText(/台北時間 \d\d:\d\d:\d\d GMT\+8/)).toBeVisible();
   await expect(page.getByRole('button', { name: /已對時/ })).toBeVisible();
   await addPlan(page, '全部活動');

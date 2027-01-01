@@ -5,6 +5,8 @@ test.describe.configure({ timeout: 90_000 });
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('radio', { name: '由伺服器代為連線' })).toBeDisabled();
+  await page.getByRole('button', { name: '繼續' }).click();
   await page.getByRole('button', { name: '在這台裝置使用' }).click();
   await expect(page.getByRole('heading', { name: '時刻表' })).toBeVisible();
 });

@@ -1,8 +1,9 @@
-import { signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
+import { chooseConnection, signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
 import { useState } from 'react';
 import { PageTitle } from '../../app/PageTitle';
 import { setTheme, useTheme } from '../../app/theme';
 import { Button } from '../../ui/Button';
+import { ConnectionChoice } from '../../ui/ConnectionChoice';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Segmented } from '../../ui/Segmented';
 import { Switch } from '../../ui/Switch';
@@ -12,12 +13,12 @@ import { ProfileRow } from './ProfileRow';
 const reminderNotes: Record<ReminderState, string> = {
   on: '活動開放前會傳送通知到這台裝置。',
   off: '開啟後，活動開放前會傳送通知到這台裝置。',
-  blocked: '瀏覽器已封鎖通知，請到網站權限設定允許通知。',
+  blocked: '通知已被封鎖，請到瀏覽器或手機的設定允許通知。',
   unsupported: '目前的環境不支援推播。iPhone 請先把網站加入主畫面。',
 };
 
 export function ProfilePage() {
-  const { reminders, user } = useCatcher();
+  const { connection, reminders, user } = useCatcher();
   const theme = useTheme((state) => state.theme);
   const [leaving, setLeaving] = useState(false);
   const toggling = usePending('toggle-reminders');
@@ -27,6 +28,9 @@ export function ProfilePage() {
       <PageTitle>個人設定</PageTitle>
       <div className="stagger divide-y divide-line border-t-2 border-b border-t-ink border-b-line">
         <IdentitySection />
+        <ProfileRow title="連線方式" note="查詢活動與登錄時，怎麼連到銀行。">
+          <ConnectionChoice value={connection} onChange={chooseConnection} />
+        </ProfileRow>
         <ProfileRow title="開放提醒" note={reminderNotes[reminders]}>
           <div className="md:justify-self-end">
             <Switch

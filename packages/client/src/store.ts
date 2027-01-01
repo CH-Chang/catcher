@@ -1,6 +1,6 @@
 import type { Bank, Campaign, Challenge, Identity, Outcome, Plan, PlanInput, RegistrationRecord, Submission } from '@catcher/core';
 import { create } from 'zustand';
-import type { ReminderState, SignInMethod, User } from './platform';
+import type { Connection, ReminderState, SignInMethod, User } from './platform';
 
 export type RunPhase =
   | 'identity'
@@ -49,6 +49,8 @@ export interface Clock {
 export interface CatcherState {
   status: 'loading' | 'signed-out' | 'signed-in' | 'failed';
   method: SignInMethod | null;
+  connection: Connection | null;
+  unavailable: Partial<Record<Connection, string>>;
   user: User | null;
   banks: Bank[];
   plans: Plan[];
@@ -78,6 +80,8 @@ export const useCatcher = create<CatcherState>()(() => ({
   ...signedOutState,
   status: 'loading',
   method: null,
+  connection: null,
+  unavailable: {},
   reminders: 'off',
   pending: new Set<string>(),
   toast: null,

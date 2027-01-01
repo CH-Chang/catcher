@@ -11,6 +11,8 @@ export type SignInMethod = { type: 'google'; clientId: string } | { type: 'devic
 
 export type ReminderState = 'unsupported' | 'blocked' | 'off' | 'on';
 
+export type Connection = 'server' | 'device';
+
 export interface CodeRequest {
   plan: Plan;
   challenge: Challenge;
@@ -40,6 +42,11 @@ export interface Platform {
     enable(): Promise<ReminderState>;
     disable(): Promise<ReminderState>;
     show(title: string, body: string): void;
+  };
+  connections: {
+    unavailable: Partial<Record<Connection, string>>;
+    read(): Connection | null;
+    choose(connection: Connection): void;
   };
   scheduler?: Scheduler;
   readCode?(image: string): Promise<string>;

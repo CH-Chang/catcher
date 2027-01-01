@@ -77,6 +77,7 @@ beforeEach(async () => {
   readCode.mockRejectedValue(new Error('unavailable'));
   configurePlatform({
     gateway,
+    connections: { unavailable: {}, read: () => null, choose: () => {} },
     readCode,
     auth: {
       restore: async () => ({ user, method: { type: 'device' } }),

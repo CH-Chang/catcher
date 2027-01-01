@@ -1,7 +1,7 @@
 import { createGateway, noSeal, sleep, type BankConnector, type Campaign } from '@catcher/core';
 import { createKeyValueRepositories, createMemoryStorage } from '@catcher/storage/key-value';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { configurePlatform, removePlan, runScheduledPlan, savePlan, signOut, startApp, startRemindedRun, toggleReminders, useCatcher, type Scheduler } from '../src';
+import { chooseConnection, configurePlatform, removePlan, runScheduledPlan, savePlan, signOut, startApp, startRemindedRun, toggleReminders, useCatcher, type Scheduler } from '../src';
 
 const campaigns: Campaign[] = [{ id: '1', name: '旅遊', registered: false }];
 const user = { id: 'user', name: '', email: '', picture: '' };
@@ -43,6 +43,7 @@ beforeEach(async () => {
     auth: { restore: async () => ({ user, method: { type: 'device' } }), signIn: async () => user, signOut: async () => {} },
     vault: { read: readIdentity, save: async () => {}, clear: async () => {} },
     reminders: { read: async () => 'off', enable: async () => 'on', disable: async () => 'off', show },
+    connections: { unavailable: {}, read: () => null, choose: () => {} },
     scheduler,
   });
   await startApp();
@@ -98,4 +99,10 @@ it('opens the run of a tapped reminder once the app has loaded', async () => {
   expect(useCatcher.getState().run).toBeNull();
   await startApp();
   await vi.waitFor(() => expect(useCatcher.getState().run).toMatchObject({ plan: { id: 'plan' }, phase: 'code' }));
+});
+
+it('remembers how this device reaches the banks', () => {
+  expect(useCatcher.getState().connection).toBeNull();
+  chooseConnection('device');
+  expect(useCatcher.getState().connection).toBe('device');
 });

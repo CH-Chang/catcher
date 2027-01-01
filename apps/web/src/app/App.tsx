@@ -7,6 +7,7 @@ import { RecordsPage } from '../features/records/RecordsPage';
 import { RunDialog } from '../features/run/RunDialog';
 import { SignInPage } from '../features/sign-in/SignInPage';
 import { TimetablePage } from '../features/timetable/TimetablePage';
+import { WelcomePage } from '../features/welcome/WelcomePage';
 import { Button } from '../ui/Button';
 import { BackgroundDials } from '../ui/BackgroundDials';
 import { Toaster } from '../ui/Toaster';
@@ -24,7 +25,9 @@ export const App = () => (
 
 function Content() {
   const status = useCatcher((state) => state.status);
+  const isNew = useCatcher((state) => state.connection === null);
   if (status === 'loading') return <LoadingPage />;
+  if (isNew) return <WelcomePage />;
   if (status === 'signed-out') return <SignInPage />;
   if (status === 'failed') {
     return (
