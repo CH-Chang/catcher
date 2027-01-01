@@ -50,11 +50,11 @@ export async function request(
   fetch: Fetch,
   session: BankSession,
   url: string,
-  form?: Record<string, string> | URLSearchParams,
+  form?: Record<string, string> | URLSearchParams | string,
   headers?: Record<string, string>,
 ): Promise<BankResponse> {
   let target = url;
-  let body = form && new URLSearchParams(form);
+  let body = typeof form === 'object' ? new URLSearchParams(form) : form;
   for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
     const { response, bytes } = await send(fetch, target, {
       method: body ? 'POST' : 'GET',

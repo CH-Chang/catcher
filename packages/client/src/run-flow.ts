@@ -68,7 +68,7 @@ export async function guardRun(task: (signal: AbortSignal) => Promise<void>) {
     if (signal.aborted) return;
     const { code, message } = toCatcherError(error);
     if (code === 'code-rejected' || code === 'session-expired') {
-      return guardRun((next) => requestCode(next, `${message}，請重新輸入驗證碼`));
+      return guardRun((next) => requestCode(next, message));
     }
     patchRun({ phase: 'failed', message });
   }
@@ -86,7 +86,7 @@ export async function requestCode(signal: AbortSignal, message = '') {
   const { bankId } = currentRun().plan;
   const { session, challenge } = await step('connecting', signal, () => platform().gateway.registration.open(bankId));
   patchRun({ phase: 'code', session, challenge });
-  void suggestCode(challenge.image);
+  if (challenge) void suggestCode(challenge.image);
 }
 
 async function suggestCode(image: string) {

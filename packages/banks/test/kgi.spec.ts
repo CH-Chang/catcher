@@ -58,7 +58,7 @@ describe('kgi connector', () => {
   it('signs in with the code shown on the page and submits the chosen campaigns', async () => {
     const bank = createBank();
     const { connector, challenge, state, campaigns } = await signIn(bank);
-    expect(challenge.image).toBe('data:image/jpeg;base64,AQ+D');
+    expect(challenge?.image).toBe('data:image/jpeg;base64,AQ+D');
     expect(campaigns[0]).toEqual({ id: 'AAA001', name: '1月魔BUY卡行動支付', registered: false });
     expect((await connector.submit(state, ['AAA001'])).outcome).toBe('registered');
     expect(bank.submitted).toEqual([['AAA001', 'F02']]);

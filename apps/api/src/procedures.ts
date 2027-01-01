@@ -46,7 +46,7 @@ const procedures: Procedures = {
   devices: { save: z.tuple([endpoint]), remove: z.tuple([endpoint]) },
   registration: {
     open: z.tuple([id]),
-    verify: z.tuple([id, session, identity, z.string().min(1).max(10)]),
+    verify: z.tuple([id, session, identity, z.string().max(10)]),
     listCampaigns: z.tuple([id, session]),
     submit: z.tuple([id, session, z.array(z.string().max(100)).min(1).max(100)]),
   },

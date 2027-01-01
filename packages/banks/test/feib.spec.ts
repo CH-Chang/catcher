@@ -63,7 +63,7 @@ describe('feib connector', () => {
     const bank = createBank();
     const connector = createFeibConnector(bank.fetch);
     const { state, challenge } = await connector.open();
-    expect(challenge.image).toBe('data:image/png;base64,AQID');
+    expect(challenge?.image).toBe('data:image/png;base64,AQID');
 
     const verified = await connector.verify(state, identity, '1234');
     expect(verified.campaigns).toEqual([

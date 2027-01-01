@@ -112,7 +112,7 @@ describe('registration run', () => {
     await startRun(plan);
     await submitCode('0000');
     expect(connector.open).toHaveBeenCalledTimes(2);
-    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確，請重新輸入驗證碼' });
+    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確' });
   });
 
   it('holds the verified session until the opening time', async () => {
@@ -167,6 +167,15 @@ describe('registration run', () => {
     expect(connector.submit).not.toHaveBeenCalled();
     await submitCode('1234');
     expect(connector.submit).toHaveBeenCalledExactlyOnceWith('s', ['2']);
+    expect(run()?.phase).toBe('done');
+  });
+
+  it('waits for a confirmation when the bank asks for no code', async () => {
+    connector.open.mockResolvedValue({ state: 's', challenge: null });
+    await startRun(plan);
+    expect(run()).toMatchObject({ phase: 'code', challenge: null });
+    expect(connector.verify).not.toHaveBeenCalled();
+    await submitCode('');
     expect(run()?.phase).toBe('done');
   });
 
@@ -256,7 +265,7 @@ describe('registration run', () => {
     const submitted = submitCode('1234');
     await vi.advanceTimersByTimeAsync(91_000);
     await submitted;
-    expect(run()).toMatchObject({ phase: 'code', message: '與銀行的連線已過期，請重新輸入驗證碼' });
+    expect(run()).toMatchObject({ phase: 'code', message: '與銀行的連線已過期' });
   });
 
   it('retries when the bank times out', async () => {

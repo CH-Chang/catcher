@@ -57,7 +57,7 @@ export function CodeForm({ challenge, message, suggestion, queued }: CodeFormPro
         className={`field h-16 text-center font-figure text-3xl font-bold tracking-[0.5em] tabular-nums ${message ? 'shake' : ''}`}
       />
       <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
-        {message ||
+        {(message && `${message}，請重新輸入驗證碼`) ||
           `輸入完會自動${queued ? `登錄 ${queued} 個活動` : '送出'}，並視為同意銀行的活動辦法與個資告知事項。`}
       </p>
       <div className="mt-6 flex items-center justify-between">

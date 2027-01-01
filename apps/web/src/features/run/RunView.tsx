@@ -7,6 +7,7 @@ import { BankWait } from './BankWait';
 import { CampaignBrowser } from './CampaignBrowser';
 import { CampaignChoice } from './CampaignChoice';
 import { CodeForm } from './CodeForm';
+import { ConfirmForm } from './ConfirmForm';
 import { OpeningCountdown } from './OpeningCountdown';
 import { RunResult } from './RunResult';
 import { RunSteps } from './RunSteps';
@@ -29,7 +30,11 @@ function RunPhaseView({ run, bank }: { run: Run; bank: Bank }) {
     case 'identity':
       return <IdentityForm submitLabel="儲存並繼續" onSaved={() => startRun(run.plan, run.purpose)} />;
     case 'code':
-      return <CodeForm challenge={run.challenge!} message={run.message} suggestion={run.suggestedCode} queued={run.queued.size} />;
+      return run.challenge ? (
+        <CodeForm challenge={run.challenge} message={run.message} suggestion={run.suggestedCode} queued={run.queued.size} />
+      ) : (
+        <ConfirmForm run={run} />
+      );
     case 'browsing':
       return <CampaignBrowser bank={bank} campaigns={run.campaigns} />;
     case 'waiting':
