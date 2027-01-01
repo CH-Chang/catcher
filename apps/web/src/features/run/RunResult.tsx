@@ -11,16 +11,19 @@ const results: Record<Outcome, { title: string; note: string }> = {
 };
 
 export function RunResult({ run: { outcome, submitted }, bank }: { run: Run; bank: Bank }) {
-  const { title, note } = results[outcome!];
+  const { title, note } = outcome
+    ? results[outcome]
+    : { title: '部分活動登錄完成', note: '銀行對每個活動的回覆不同，結果標在名稱旁邊。' };
   return (
     <div role="status">
       {outcome === 'registered' && <DateStamp date={new Date()} className="mb-5 size-24" />}
       <h3 className="text-xl font-bold">{title}</h3>
       <p className="mt-1.5 leading-relaxed text-muted">{note}</p>
       <ul className="stagger mt-4 divide-y divide-line border-y border-line">
-        {submitted.map(({ id, name }) => (
-          <li key={id} className="py-3 font-semibold">
-            {name}
+        {submitted.map((campaign) => (
+          <li key={campaign.id} className="py-3 font-semibold">
+            {campaign.name}
+            {!outcome && <span className="ml-2 text-sm text-muted">{results[campaign.outcome].title}</span>}
           </li>
         ))}
       </ul>

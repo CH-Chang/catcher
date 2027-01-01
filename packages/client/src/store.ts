@@ -17,6 +17,10 @@ export type RunPhase =
 
 export type RunPurpose = 'register' | 'browse';
 
+export interface Submission extends Campaign {
+  outcome: Outcome;
+}
+
 export interface Run {
   plan: Plan;
   purpose: RunPurpose;
@@ -30,7 +34,8 @@ export interface Run {
   opensAt: Date | null;
   campaigns: Campaign[];
   queued: ReadonlySet<string>;
-  submitted: Campaign[];
+  awaiting: Campaign[];
+  submitted: Submission[];
   outcome: Outcome | null;
 }
 

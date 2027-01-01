@@ -10,6 +10,7 @@ export interface BankInfo {
 
 export interface Bank extends BankInfo {
   assisted: boolean;
+  codePerCampaign: boolean;
 }
 
 export interface Challenge {
@@ -24,6 +25,7 @@ export interface Campaign {
   registered: boolean;
   exclusiveGroup?: string;
   opensAt?: string;
+  upcoming?: boolean;
 }
 
 export type Outcome = 'registered' | 'full' | 'unconfirmed';

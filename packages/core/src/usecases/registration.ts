@@ -28,8 +28,14 @@ export function createRegistration({ connectors, seal }: Dependencies, userId: s
       const { state, campaigns } = await connectorOf(bankId).listCampaigns(await open(bankId, session));
       return { session: await close(bankId, state), campaigns };
     },
-    async submit(bankId, session, campaignIds) {
-      const { state, outcome } = await connectorOf(bankId).submit(await open(bankId, session), campaignIds);
+    async challenge(bankId, session, campaignId) {
+      const connector = connectorOf(bankId);
+      if (!connector.challenge) throw new CatcherError('not-found', '這家銀行不用逐項輸入驗證碼');
+      const { state, challenge } = await connector.challenge(await open(bankId, session), campaignId);
+      return { session: await close(bankId, state), challenge };
+    },
+    async submit(bankId, session, campaignIds, code) {
+      const { state, outcome } = await connectorOf(bankId).submit(await open(bankId, session), campaignIds, code);
       return { session: await close(bankId, state), outcome };
     },
   };

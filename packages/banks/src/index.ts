@@ -8,6 +8,7 @@ import { chb } from './chb/info';
 import { cota } from './cota/info';
 import { ctbc } from './ctbc/info';
 import { dbs } from './dbs/info';
+import { createEntieConnector } from './entie/connector';
 import { entie } from './entie/info';
 import { createEsunConnector } from './esun/connector';
 import { esun } from './esun/info';
@@ -23,6 +24,7 @@ import { createKgiConnector } from './kgi/connector';
 import { kgi } from './kgi/info';
 import { createLandbankConnector } from './landbank/connector';
 import { landbank } from './landbank/info';
+import { createMegaConnector } from './mega/connector';
 import { mega } from './mega/info';
 import { rakuten } from './rakuten/info';
 import { createScsbConnector } from './scsb/connector';
@@ -71,10 +73,12 @@ export const banks: readonly BankInfo[] = [
 
 export const createConnectors = (fetch: Fetch): BankConnectors => ({
   chb: createChbConnector(fetch),
+  entie: createEntieConnector(fetch),
   esun: createEsunConnector(fetch),
   feib: createFeibConnector(fetch),
   first: createFirstConnector(fetch),
   kgi: createKgiConnector(fetch),
   landbank: createLandbankConnector(fetch),
+  mega: createMegaConnector(fetch),
   scsb: createScsbConnector(fetch),
 });

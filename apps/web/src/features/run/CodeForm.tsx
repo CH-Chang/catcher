@@ -1,4 +1,4 @@
-import { refreshCode, submitCode } from '@catcher/client';
+import { refreshCode, submitCode, type Run } from '@catcher/client';
 import type { Challenge } from '@catcher/core';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -7,15 +7,15 @@ import { formatRemaining } from '../../ui/format';
 import { useNow } from '../../ui/use-now';
 
 interface CodeFormProps {
+  run: Run;
   challenge: Challenge;
-  message: string;
-  suggestion: string;
-  queued: number;
 }
 
-export function CodeForm({ challenge, message, suggestion, queued }: CodeFormProps) {
+export function CodeForm({ run: { awaiting, message, queued, submitted, suggestedCode }, challenge }: CodeFormProps) {
   const [typed, setTyped] = useState<string | null>(null);
-  const code = typed ?? suggestion;
+  const code = typed ?? suggestedCode;
+  const [campaign] = awaiting;
+  const total = submitted.length + awaiting.length;
   const now = useNow();
   const remaining = new Date(challenge.expiresAt).getTime() - now.getTime();
   const needsRefresh = remaining <= 0 && !document.hidden;
@@ -37,6 +37,14 @@ export function CodeForm({ challenge, message, suggestion, queued }: CodeFormPro
 
   return (
     <form onSubmit={submit}>
+      {campaign && (
+        <div className="mb-5">
+          <h3 className="text-xl font-bold">{campaign.name}</h3>
+          <p className="mt-1.5 text-muted">
+            {total > 1 ? `第 ${total - awaiting.length + 1} 個，共 ${total} 個，` : ''}這家銀行每個活動要各輸入一次驗證碼。
+          </p>
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <img src={challenge.image} alt="銀行驗證碼" className="h-16 rounded-lg border border-line bg-white object-contain" />
         <IconButton aria-label="換一張驗證碼" onClick={refreshCode}>
@@ -58,7 +66,7 @@ export function CodeForm({ challenge, message, suggestion, queued }: CodeFormPro
       />
       <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
         {(message && `${message}，請重新輸入驗證碼`) ||
-          `輸入完會自動${queued ? `登錄 ${queued} 個活動` : '送出'}，並視為同意銀行的活動辦法與個資告知事項。`}
+          `輸入完會自動${campaign ? '登錄' : queued.size ? `登錄 ${queued.size} 個活動` : '送出'}，並視為同意銀行的活動辦法與個資告知事項。`}
       </p>
       <div className="mt-6 flex items-center justify-between">
         <span className="text-sm text-muted tabular-nums">{formatRemaining(remaining)} 後更換驗證碼</span>

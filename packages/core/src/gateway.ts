@@ -27,7 +27,8 @@ export interface Gateway {
     open(bankId: string): Promise<{ session: string; challenge: Challenge | null }>;
     verify(bankId: string, session: string, identity: Identity, code: string): Promise<{ session: string; campaigns: Campaign[] }>;
     listCampaigns(bankId: string, session: string): Promise<{ session: string; campaigns: Campaign[] }>;
-    submit(bankId: string, session: string, campaignIds: string[]): Promise<{ session: string; outcome: Outcome }>;
+    challenge(bankId: string, session: string, campaignId: string): Promise<{ session: string; challenge: Challenge | null }>;
+    submit(bankId: string, session: string, campaignIds: string[], code: string): Promise<{ session: string; outcome: Outcome }>;
   };
 }
 

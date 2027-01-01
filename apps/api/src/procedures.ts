@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { isPushEndpoint } from './web-push';
 
 const id = z.string().min(1).max(64);
+const code = z.string().max(10);
+const campaignId = z.string().max(100);
 const session = z.string().max(32_768);
 const pattern = z.string().max(4_000);
 const time = z.string().max(5);
@@ -46,9 +48,10 @@ const procedures: Procedures = {
   devices: { save: z.tuple([endpoint]), remove: z.tuple([endpoint]) },
   registration: {
     open: z.tuple([id]),
-    verify: z.tuple([id, session, identity, z.string().max(10)]),
+    verify: z.tuple([id, session, identity, code]),
     listCampaigns: z.tuple([id, session]),
-    submit: z.tuple([id, session, z.array(z.string().max(100)).min(1).max(100)]),
+    challenge: z.tuple([id, session, campaignId]),
+    submit: z.tuple([id, session, z.array(campaignId).min(1).max(100), code]),
   },
 };
 

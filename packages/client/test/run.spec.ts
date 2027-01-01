@@ -28,6 +28,7 @@ import {
 } from '../src';
 
 const bank = { id: 'bank', code: '000', name: '測試銀行', registrationUrl: 'https://bank.test' };
+const assistedBank = { ...bank, assisted: true, codePerCampaign: false };
 const campaigns: Campaign[] = [
   { id: '1', name: '日本旅遊', registered: false },
   { id: '2', name: '保費分期', registered: false },
@@ -102,7 +103,7 @@ describe('registration run', () => {
     await startRun(plan);
     expect(run()?.phase).toBe('code');
     await submitCode('1234');
-    expect(connector.submit).toHaveBeenCalledWith('s', ['1']);
+    expect(connector.submit).toHaveBeenCalledWith('s', ['1'], '');
     expect(run()).toMatchObject({ phase: 'done', outcome: 'registered' });
     expect(useCatcher.getState().records).toMatchObject([{ campaignName: '日本旅遊' }]);
   });
@@ -137,7 +138,7 @@ describe('registration run', () => {
 
   it('browses a bank, fills the draft, and keeps the catalog', async () => {
     editPlan();
-    await browseCampaigns({ ...bank, assisted: true });
+    await browseCampaigns(assistedBank);
     await submitCode('1234');
     expect(run()?.phase).toBe('browsing');
     expect(connector.submit).not.toHaveBeenCalled();
@@ -150,7 +151,7 @@ describe('registration run', () => {
 
   it('browses inline without a draft and opens one for the picked campaigns', async () => {
     closeEditor();
-    await browseCampaigns({ ...bank, assisted: true });
+    await browseCampaigns(assistedBank);
     expect(run()?.isInline).toBe(true);
     await submitCode('1234');
     pickCampaigns(bank.id, [campaigns[0]]);
@@ -160,13 +161,13 @@ describe('registration run', () => {
 
   it('registers the picked campaigns as soon as the code is accepted', async () => {
     closeEditor();
-    await registerCampaigns({ ...bank, assisted: true }, [campaigns[1]]);
+    await registerCampaigns(assistedBank, [campaigns[1]]);
     expect(run()?.phase).toBe('code');
     connector.verify.mockRejectedValueOnce(new CatcherError('code-rejected', ''));
     await submitCode('0000');
     expect(connector.submit).not.toHaveBeenCalled();
     await submitCode('1234');
-    expect(connector.submit).toHaveBeenCalledExactlyOnceWith('s', ['2']);
+    expect(connector.submit).toHaveBeenCalledExactlyOnceWith('s', ['2'], '');
     expect(run()?.phase).toBe('done');
   });
 
@@ -184,6 +185,10 @@ describe('registration run', () => {
     await startRun(plan);
     await vi.waitFor(() => expect(readCode).toHaveBeenCalledWith('image'));
     expect(run()).toMatchObject({ phase: 'code', suggestedCode: '' });
+    readCode.mockResolvedValue('123');
+    await startRun(plan);
+    await vi.waitFor(() => expect(readCode).toHaveBeenCalledTimes(2));
+    expect(run()?.suggestedCode).toBe('');
     readCode.mockResolvedValue('1234');
     await startRun(plan);
     await vi.waitFor(() => expect(run()?.suggestedCode).toBe('1234'));
@@ -213,7 +218,7 @@ describe('registration run', () => {
 
   it('registers straight from the catalog with a single code', async () => {
     editPlan();
-    await browseCampaigns({ ...bank, assisted: true });
+    await browseCampaigns(assistedBank);
     await submitCode('1234');
     await submitSelection([campaigns[0]]);
     expect(run()?.phase).toBe('done');
@@ -295,5 +300,71 @@ describe('registration run', () => {
     await submitted;
     expect(run()).toBeNull();
     expect(connector.submit).not.toHaveBeenCalled();
+  });
+
+  describe('with a code for every campaign', () => {
+    const challenge = vi.fn<NonNullable<BankConnector['challenge']>>();
+    const perCampaignBank = { ...assistedBank, codePerCampaign: true };
+
+    beforeEach(() => {
+      challenge.mockReset().mockResolvedValue({ state: 's', challenge: { image: '', length: 4, expiresAt: '' } });
+      connector.open.mockResolvedValue({ state: 's', challenge: null });
+      Object.assign(connector, { challenge });
+      useCatcher.setState({ banks: [perCampaignBank] });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(connector, 'challenge');
+    });
+
+    it('lists without a code, then asks for one before each registration', async () => {
+      await browseCampaigns(perCampaignBank);
+      expect(run()?.phase).toBe('browsing');
+      await registerCampaigns(perCampaignBank, campaigns);
+      expect(run()).toMatchObject({ phase: 'code', awaiting: campaigns });
+      await submitCode('1111');
+      expect(run()).toMatchObject({ phase: 'code', awaiting: [campaigns[1]] });
+      await submitCode('2222');
+      expect(connector.submit.mock.calls).toEqual([
+        ['s', ['1'], '1111'],
+        ['s', ['2'], '2222'],
+      ]);
+      expect(run()).toMatchObject({ phase: 'done', outcome: 'registered' });
+      expect(useCatcher.getState().records).toHaveLength(2);
+    });
+
+    it('asks again for the same campaign when the code is wrong', async () => {
+      connector.submit.mockRejectedValueOnce(new CatcherError('code-rejected', '驗證碼不正確'));
+      await browseCampaigns(perCampaignBank);
+      await registerCampaigns(perCampaignBank, [campaigns[0]]);
+      await submitCode('0000');
+      expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確', awaiting: [campaigns[0]] });
+      expect(challenge).toHaveBeenLastCalledWith('s', '1');
+    });
+
+    it('moves on when a campaign is full or not for this cardholder', async () => {
+      challenge.mockResolvedValueOnce({ state: 's', challenge: null });
+      await browseCampaigns(perCampaignBank);
+      await registerCampaigns(perCampaignBank, campaigns);
+      expect(run()).toMatchObject({ phase: 'code', awaiting: [campaigns[1]], submitted: [{ id: '1', outcome: 'full' }] });
+      await submitCode('1234');
+      expect(run()).toMatchObject({ phase: 'done', outcome: null });
+      connector.submit.mockRejectedValueOnce(new CatcherError('invalid', '不符合資格'));
+      await browseCampaigns(perCampaignBank);
+      await registerCampaigns(perCampaignBank, campaigns);
+      await submitCode('1234');
+      expect(useCatcher.getState().toast?.message).toBe('日本旅遊：不符合資格');
+      await submitCode('1234');
+      expect(run()?.submitted).toMatchObject([{ id: '2', outcome: 'registered' }]);
+    });
+
+    it('starts over and keeps the rest of the picks when the session expires', async () => {
+      await browseCampaigns(perCampaignBank);
+      await registerCampaigns(perCampaignBank, campaigns);
+      connector.submit.mockRejectedValueOnce(new CatcherError('session-expired', '與銀行的連線已過期'));
+      await submitCode('1234');
+      expect(connector.open).toHaveBeenCalledTimes(2);
+      expect(run()).toMatchObject({ phase: 'code', awaiting: campaigns });
+    });
   });
 });

@@ -31,14 +31,14 @@ function RunPhaseView({ run, bank }: { run: Run; bank: Bank }) {
       return <IdentityForm submitLabel="儲存並繼續" onSaved={() => startRun(run.plan, run.purpose)} />;
     case 'code':
       return run.challenge ? (
-        <CodeForm challenge={run.challenge} message={run.message} suggestion={run.suggestedCode} queued={run.queued.size} />
+        <CodeForm run={run} challenge={run.challenge} />
       ) : (
         <ConfirmForm run={run} />
       );
     case 'browsing':
       return <CampaignBrowser bank={bank} campaigns={run.campaigns} />;
     case 'waiting':
-      return <OpeningCountdown opensAt={run.opensAt!} />;
+      return <OpeningCountdown opensAt={run.opensAt!} codePerCampaign={bank.codePerCampaign} />;
     case 'choosing':
       return <CampaignChoice campaigns={run.campaigns} filter={run.plan.filter} />;
     case 'done':

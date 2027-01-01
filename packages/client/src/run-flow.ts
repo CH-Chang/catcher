@@ -8,13 +8,15 @@ import {
   withoutConflicts,
   withRetry,
   type Campaign,
+  type Challenge,
+  type Outcome,
   type Plan,
 } from '@catcher/core';
 import { refreshClock } from './actions/refresh-clock';
 import { currentTime } from './clock';
 import { showToast } from './feedback';
 import { platform } from './platform';
-import { useCatcher, type Run, type RunPhase, type RunPurpose } from './store';
+import { useCatcher, type Run, type RunPhase, type RunPurpose, type Submission } from './store';
 
 const longestWait = 15 * 60_000;
 const listingAttempts = 6;
@@ -49,6 +51,7 @@ export function openRun(plan: Plan, purpose: RunPurpose) {
       opensAt: null,
       campaigns: [],
       queued: new Set(),
+      awaiting: [],
       submitted: [],
       outcome: null,
     },
@@ -68,6 +71,8 @@ export async function guardRun(task: (signal: AbortSignal) => Promise<void>) {
     if (signal.aborted) return;
     const { code, message } = toCatcherError(error);
     if (code === 'code-rejected' || code === 'session-expired') {
+      const { awaiting } = currentRun();
+      if (code === 'session-expired' && awaiting.length) patchRun({ awaiting: [], queued: new Set(awaiting.map(({ id }) => id)) });
       return guardRun((next) => requestCode(next, message));
     }
     patchRun({ phase: 'failed', message });
@@ -81,22 +86,37 @@ async function step<T>(phase: RunPhase, signal: AbortSignal, task: () => Promise
   return result;
 }
 
-export async function requestCode(signal: AbortSignal, message = '') {
+export async function requestCode(signal: AbortSignal, message = ''): Promise<void> {
   patchRun({ message, challenge: null, suggestedCode: '' });
-  const { bankId } = currentRun().plan;
-  const { session, challenge } = await step('connecting', signal, () => platform().gateway.registration.open(bankId));
-  patchRun({ phase: 'code', session, challenge });
-  if (challenge) void suggestCode(challenge.image);
+  const { plan, session: current, awaiting } = currentRun();
+  const { registration } = platform().gateway;
+  const [campaign] = awaiting;
+  const { session, challenge } = await step('connecting', signal, () =>
+    campaign ? registration.challenge(plan.bankId, current, campaign.id) : registration.open(plan.bankId),
+  );
+  patchRun({ session });
+  if (campaign && !challenge) return settleCampaign(signal, 'full');
+  if (!challenge && needsCodePerCampaign()) return verifyCode(signal, '');
+  patchRun({ phase: 'code', challenge });
+  if (challenge) void suggestCode(challenge);
 }
 
-async function suggestCode(image: string) {
+const needsCodePerCampaign = () => {
+  const { bankId } = currentRun().plan;
+  return useCatcher.getState().banks.some(({ id, codePerCampaign }) => id === bankId && codePerCampaign);
+};
+
+async function suggestCode({ image, length }: Challenge) {
   const suggestedCode = await platform()
     .readCode?.(image)
     .catch(() => '');
-  if (suggestedCode && useCatcher.getState().run?.challenge?.image === image) patchRun({ suggestedCode });
+  if (suggestedCode?.length === length && useCatcher.getState().run?.challenge?.image === image) patchRun({ suggestedCode });
 }
 
-export async function verifyCode(signal: AbortSignal, code: string) {
+export const enterCode = (signal: AbortSignal, code: string) =>
+  currentRun().awaiting.length ? submitAwaiting(signal, code) : verifyCode(signal, code);
+
+async function verifyCode(signal: AbortSignal, code: string) {
   const { identity } = useCatcher.getState();
   const { plan, purpose, session } = currentRun();
   if (!identity) return patchRun({ phase: 'identity' });
@@ -159,32 +179,77 @@ async function chooseCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
   const matched = selectCampaigns(campaigns, currentRun().plan.filter);
   const remaining = matched.filter((campaign) => canRegister(campaign, currentTime()));
   if (remaining.length && withoutConflicts(remaining).length === remaining.length) return submitCampaigns(signal, remaining);
-  if (matched.length && matched.every(({ registered }) => registered)) return finishRun(matched, 'registered');
+  if (matched.length && matched.every(({ registered }) => registered)) {
+    return completeRun(matched.map((campaign) => ({ ...campaign, outcome: 'registered' })));
+  }
   patchRun({ phase: 'choosing' });
 }
 
 export async function submitCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
+  if (needsCodePerCampaign()) {
+    patchRun({ awaiting: campaigns });
+    return requestCode(signal);
+  }
   const { plan, session } = currentRun();
   const { outcome } = await step('submitting', signal, () =>
     platform().gateway.registration.submit(
       plan.bankId,
       session,
       campaigns.map(({ id }) => id),
+      '',
     ),
   );
-  await finishRun(campaigns, outcome);
+  await completeRun(campaigns.map((campaign) => ({ ...campaign, outcome })));
+}
+
+async function submitAwaiting(signal: AbortSignal, code: string) {
+  const { plan, session, awaiting, submitted } = currentRun();
+  const [campaign] = awaiting;
+  patchRun({ message: '' });
+  const result = await step('submitting', signal, () =>
+    platform().gateway.registration.submit(plan.bankId, session, [campaign.id], code),
+  ).catch((error: unknown) => {
+    const { code: reason, message } = toCatcherError(error);
+    const isOnly = awaiting.length === 1 && !submitted.length;
+    if (signal.aborted || reason !== 'invalid' || isOnly) throw error;
+    showToast('error', `${campaign.name}：${message}`);
+  });
+  await settleCampaign(signal, result?.outcome);
+}
+
+async function settleCampaign(signal: AbortSignal, outcome?: Outcome) {
+  const { awaiting, submitted } = currentRun();
+  const [campaign, ...rest] = awaiting;
+  const added = outcome ? [{ ...campaign, outcome }] : [];
+  patchRun({ awaiting: rest, submitted: [...submitted, ...added] });
+  await saveRecords(added);
+  signal.throwIfAborted();
+  if (rest.length) return requestCode(signal);
+  finishRun(currentRun().submitted);
+}
+
+async function completeRun(submitted: Submission[]) {
+  finishRun(submitted);
+  await saveRecords(submitted);
 }
 
 const outcomeTitles = { registered: '登錄完成', full: '活動已額滿', unconfirmed: '請確認登錄結果' };
 
-async function finishRun(submitted: Campaign[], outcome: NonNullable<Run['outcome']>) {
+function finishRun(submitted: Submission[]) {
   const { plan, purpose } = currentRun();
+  const [first] = submitted;
+  const outcome = submitted.every((campaign) => campaign.outcome === first.outcome) ? first.outcome : null;
   patchRun({ phase: 'done', submitted, outcome });
   if (purpose === 'browse') useCatcher.setState({ draft: null });
-  platform().reminders.show(outcomeTitles[outcome], plan.name);
+  platform().reminders.show(outcome ? outcomeTitles[outcome] : '部分活動沒有登錄成功', plan.name);
+}
+
+async function saveRecords(submitted: Submission[]) {
+  if (!submitted.length) return;
+  const { plan } = currentRun();
   try {
     const added = await platform().gateway.records.add(
-      submitted.map(({ name }) => ({ planId: plan.id, bankId: plan.bankId, campaignName: name, outcome })),
+      submitted.map(({ name, outcome }) => ({ planId: plan.id, bankId: plan.bankId, campaignName: name, outcome })),
     );
     useCatcher.setState(({ records }) => ({ records: [...added, ...records] }));
   } catch {

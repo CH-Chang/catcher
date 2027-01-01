@@ -75,7 +75,7 @@ describe('api', () => {
     expect(await wrong.json()).toMatchObject({ code: 'code-rejected' });
 
     const verified = await (await call('registration/verify', ['demo', session, identity, code], cookie)).json();
-    const submitted = await call('registration/submit', ['demo', verified.session, [verified.campaigns[0].id]], cookie);
+    const submitted = await call('registration/submit', ['demo', verified.session, [verified.campaigns[0].id], ''], cookie);
     expect(await submitted.json()).toMatchObject({ outcome: 'registered' });
   });
 

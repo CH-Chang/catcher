@@ -33,6 +33,7 @@ export function CampaignList({ campaigns, selected, onlyRegistrable = false, onC
           {campaign.name}
           {campaign.registered && <span className="ml-2 text-sm font-semibold text-accent">已登錄</span>}
           {campaign.opensAt && <span className="ml-2 text-sm text-muted">{formatOpensAt(campaign.opensAt)}</span>}
+          {campaign.upcoming && <span className="ml-2 text-sm text-muted">尚未開放</span>}
           {campaign.exclusiveGroup && <span className="ml-2 text-sm text-muted">同活動擇一</span>}
         </Checkbox>
       ))}
