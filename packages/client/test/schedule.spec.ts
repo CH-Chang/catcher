@@ -69,6 +69,14 @@ it('tells the device when to wake up whenever the plans change', async () => {
   expect(lastSync()).toEqual([]);
 });
 
+it('warns when a saved plan will not run because background runs are off', async () => {
+  expect(useCatcher.getState().toast).toMatchObject({ tone: 'error', message: '活動已加入時刻表，但背景登錄還沒開啟，不會自動登錄' });
+  await toggleReminders();
+  const [plan] = useCatcher.getState().plans;
+  await savePlan(plan);
+  expect(useCatcher.getState().toast).toMatchObject({ tone: 'success', message: '活動已更新' });
+});
+
 it('registers in the background without notifying for a recognized code', async () => {
   readCode.mockResolvedValue('1234');
   await runScheduledPlan({ planId: 'plan', opensAt: new Date() });

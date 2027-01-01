@@ -32,7 +32,7 @@ export function TimetableItem({ row, now, onEdit }: TimetableItemProps) {
         <div className="flex justify-end gap-2 max-sm:order-last max-sm:col-span-full max-sm:*:flex-1">
           {bank.assisted ? (
             <Button variant="primary" onClick={() => startRun(plan)}>
-              {status === 'open' ? '開始登錄' : '先輸入驗證碼'}
+              {status === 'open' ? '開始登錄' : '先完成驗證'}
             </Button>
           ) : (
             <OfficialSite row={row} />

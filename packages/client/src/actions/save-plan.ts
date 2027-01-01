@@ -10,5 +10,8 @@ export const savePlan = (input: PlanInput) =>
       draft: null,
       plans: input.id ? plans.map((plan) => (plan.id === saved.id ? saved : plan)) : [...plans, saved],
     }));
-    showToast('success', input.id ? '活動已更新' : '活動已加入時刻表');
+    const { reminders, runsInBackground } = useCatcher.getState();
+    const message = input.id ? '活動已更新' : '活動已加入時刻表';
+    if (runsInBackground && reminders !== 'on' && saved.opening.type !== 'always') showToast('error', `${message}，但背景登錄還沒開啟，不會自動登錄`);
+    else showToast('success', message);
   });

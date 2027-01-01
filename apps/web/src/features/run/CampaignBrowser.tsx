@@ -1,4 +1,4 @@
-import { currentTime, pickCampaigns, registerCampaigns } from '@catcher/client';
+import { currentTime, pickCampaigns, registerCampaigns, useCatcher } from '@catcher/client';
 import { canRegister, isPattern, selectCampaigns, withoutConflicts, type Bank, type Campaign } from '@catcher/core';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
@@ -13,6 +13,7 @@ interface CampaignBrowserProps {
 export function CampaignBrowser({ bank, campaigns }: CampaignBrowserProps) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [pattern, setPattern] = useState('');
+  const runsInBackground = useCatcher((state) => state.runsInBackground);
   if (!campaigns.length) return <NoCampaigns />;
   const isValid = isPattern(pattern);
   const visible = isValid ? selectCampaigns(campaigns, { include: pattern, exclude: '' }) : campaigns;
@@ -22,6 +23,8 @@ export function CampaignBrowser({ bank, campaigns }: CampaignBrowserProps) {
   const sharesOpening = new Set(picked.map(({ opensAt }) => opensAt)).size < 2;
   const registered = visible.filter((campaign) => campaign.registered);
   const scope = picked.length ? `勾選的 ${picked.length} 個` : pattern ? '符合篩選的' : '全部';
+
+  const routineNote = runsInBackground ? '設為例行後，每期開放時會自動登錄。' : '設為例行後，每期開放前會提醒你回來登錄。';
 
   const register = () => {
     void registerCampaigns(bank, remaining);
@@ -56,7 +59,7 @@ export function CampaignBrowser({ bank, campaigns }: CampaignBrowserProps) {
         </Button>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        {sharesOpening ? '設為例行後，每期開放時會提醒你，輸入驗證碼就自動登錄。' : '開放時間不同的活動要分開設定。'}
+        {sharesOpening ? routineNote : '開放時間不同的活動要分開設定。'}
       </p>
     </div>
   );

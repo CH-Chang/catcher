@@ -19,8 +19,8 @@ const reminderNotes: Record<ReminderState, string> = {
 
 const backgroundNotes: Record<ReminderState, string> = {
   ...reminderNotes,
-  on: '開放時間到了會自動登錄。需要驗證碼時會先用通知請你輸入。',
-  off: '開啟後，不用打開 App 也會在開放時自動登錄。',
+  on: '開放時間到了會自動登錄。驗證碼會自動填入，失敗三次才用通知請你輸入。',
+  off: '開啟後，不用打開 App 也會在開放時自動登錄。沒開啟時不會登錄，也不會提醒。',
 };
 
 export function ProfilePage() {

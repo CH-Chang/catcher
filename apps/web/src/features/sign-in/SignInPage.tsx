@@ -27,7 +27,7 @@ export function SignInPage() {
           都排在一張時刻表上
         </h1>
         <p className="mt-4 max-w-sm leading-relaxed text-muted">
-          開放前幾分鐘提醒你輸入驗證碼，時間一到自動送出，銀行塞車時也會繼續重試。
+          開放前幾分鐘提醒你，驗證碼自動填入，時間一到自動送出，銀行塞車時也會繼續重試。
         </p>
         <div className="mt-8 min-h-12">
           {method?.type === 'google' ? <GoogleSignIn clientId={method.clientId} /> : <DeviceSignIn />}

@@ -9,6 +9,7 @@ import { Dialog } from '../../ui/Dialog';
 import { Field, TextField } from '../../ui/Field';
 import { Select } from '../../ui/Select';
 import { FilterFields } from './FilterFields';
+import { BackgroundSwitch } from './BackgroundSwitch';
 import { OpeningFields } from './OpeningFields';
 
 const reminders = [3, 5, 10, 15].map((value) => ({ value, label: `開放前 ${value} 分鐘` }));
@@ -44,7 +45,7 @@ function PlanForm({ draft }: { draft: PlanInput }) {
     <form onSubmit={submit} className="grid gap-5">
       <Field
         label="銀行"
-        hint={bank?.assisted ? '可以在這裡輸入驗證碼並自動送出。' : '時間到會提醒你，並開啟銀行的官方登錄頁。'}
+        hint={bank?.assisted ? '可以在這裡查詢並登錄，驗證碼會自動填入。' : '時間到會提醒你，並開啟銀行的官方登錄頁。'}
       >
         {(ids) => (
           <Select
@@ -99,6 +100,7 @@ function PlanForm({ draft }: { draft: PlanInput }) {
         </Field>
       )}
       {bank?.assisted && <FilterFields bankId={bank.id} filter={draft.filter} onChange={(filter) => changeDraft({ filter })} />}
+      {draft.opening.type !== 'always' && <BackgroundSwitch />}
       <div className="mt-2 flex items-center justify-between gap-2">
         {draft.id ? (
           <Button variant="quiet" onClick={() => setRemoving(true)}>
