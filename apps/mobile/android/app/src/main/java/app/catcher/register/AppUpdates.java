@@ -3,16 +3,17 @@ package app.catcher.register;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.IntConsumer;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -22,7 +23,6 @@ final class AppUpdates {
     static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final String LATEST = "https://api.github.com/repos/CH-Chang/catcher/releases/latest";
     private static final String NOTICED = "noticed";
-    private static final OkHttpClient client = new OkHttpClient.Builder().followSslRedirects(false).build();
 
     private final Context context;
     private final SharedPreferences store;
@@ -43,10 +43,10 @@ final class AppUpdates {
     }
 
     Release find() throws IOException {
-        Request request = new Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").build();
-        try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code());
-            Release release = parse(new JSONObject(response.body().string()));
+        ByteArrayOutputStream latest = new ByteArrayOutputStream();
+        fetch(LATEST, latest, (percent) -> {});
+        try {
+            Release release = parse(new JSONObject(latest.toString(StandardCharsets.UTF_8.name())));
             if (release != null && release.isNewerThan(readVersion())) return release;
             keepOnly(null);
             return null;
@@ -77,18 +77,26 @@ final class AppUpdates {
         if (apk.exists()) return apk;
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Cannot create " + folder);
         File part = new File(folder, "download");
-        try (
-            Response response = client.newCall(new Request.Builder().url(release.url()).build()).execute();
-            FileOutputStream output = new FileOutputStream(part)
-        ) {
-            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code());
-            copy(response.body().byteStream(), output, response.body().contentLength(), onProgress);
+        try (FileOutputStream output = new FileOutputStream(part)) {
+            fetch(release.url(), output, onProgress);
         }
         if (!part.renameTo(apk)) throw new IOException("Cannot save " + apk);
         return apk;
     }
 
-    private static void copy(InputStream input, FileOutputStream output, long total, IntConsumer onProgress) throws IOException {
+    private void fetch(String url, OutputStream output, IntConsumer onProgress) throws IOException {
+        HttpURLConnection connection = Http.open(context, url);
+        try {
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + connection.getResponseCode());
+            try (InputStream input = connection.getInputStream()) {
+                copy(input, output, connection.getContentLengthLong(), onProgress);
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static void copy(InputStream input, OutputStream output, long total, IntConsumer onProgress) throws IOException {
         byte[] buffer = new byte[64 * 1024];
         long received = 0;
         int shown = -1;

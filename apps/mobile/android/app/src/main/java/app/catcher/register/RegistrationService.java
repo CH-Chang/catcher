@@ -190,7 +190,7 @@ public class RegistrationService extends Service {
                 queued.forEach(this::post);
                 queued.clear();
             }
-            case "send" -> BankClient.send(data, new BankClient.Listener() {
+            case "send" -> BankClient.send(this, data, new BankClient.Listener() {
                 @Override
                 public void onReply(JSObject value) {
                     main.post(() -> resolve(reply, id, value));

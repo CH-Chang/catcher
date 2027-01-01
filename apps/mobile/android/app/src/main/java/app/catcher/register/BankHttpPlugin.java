@@ -12,6 +12,7 @@ public class BankHttpPlugin extends Plugin {
     @PluginMethod
     public void send(PluginCall call) {
         BankClient.send(
+            getContext(),
             call.getData(),
             new BankClient.Listener() {
                 @Override

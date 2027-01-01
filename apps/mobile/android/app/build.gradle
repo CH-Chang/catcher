@@ -53,7 +53,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
-    implementation "com.squareup.okhttp3:okhttp:$okhttpVersion"
+    implementation "org.chromium.net:cronet-embedded:$cronetVersion"
     implementation "com.microsoft.onnxruntime:onnxruntime-android:$onnxruntimeVersion"
     testImplementation "junit:junit:$junitVersion"
 }
