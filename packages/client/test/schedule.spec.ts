@@ -10,6 +10,7 @@ const identity = { idNumber: 'A123456789', birthday: '1990-07-31' };
 const submit = vi.fn<BankConnector['submit']>();
 const show = vi.fn<(title: string, body: string) => void>();
 const readIdentity = vi.fn<() => Promise<typeof identity | null>>();
+const readCode = vi.fn<(image: string) => Promise<string>>();
 const scheduler = {
   sync: vi.fn<Scheduler['sync']>(),
   sleep,
@@ -27,6 +28,7 @@ beforeEach(async () => {
   vi.resetAllMocks();
   submit.mockResolvedValue({ state: 's', outcome: 'registered' });
   scheduler.askCode.mockResolvedValue('1234');
+  readCode.mockResolvedValue('');
   readIdentity.mockResolvedValue(identity);
   configurePlatform({
     gateway: createGateway(
@@ -45,6 +47,7 @@ beforeEach(async () => {
     reminders: { read: async () => 'off', enable: async () => 'on', disable: async () => 'off', show },
     connections: { unavailable: {}, read: () => null, choose: () => {} },
     scheduler,
+    readCode,
   });
   await startApp();
   await savePlan({
@@ -64,6 +67,13 @@ it('tells the device when to wake up whenever the plans change', async () => {
   expect(lastSync()).toEqual([]);
   await signOut();
   expect(lastSync()).toEqual([]);
+});
+
+it('registers in the background without notifying for a recognized code', async () => {
+  readCode.mockResolvedValue('1234');
+  await runScheduledPlan({ planId: 'plan', opensAt: new Date() });
+  expect(scheduler.askCode).not.toHaveBeenCalled();
+  expect(show.mock.calls).toEqual([['登錄完成', '旅遊', 'plan']]);
 });
 
 it('registers without any screen and schedules the next time', async () => {

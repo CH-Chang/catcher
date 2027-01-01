@@ -6,7 +6,7 @@ import { refreshClock } from './refresh-clock';
 import { syncSchedule } from './sync-schedule';
 
 export async function runScheduledPlan({ planId, opensAt }: Pick<WakeUp, 'planId' | 'opensAt'>, signal?: AbortSignal) {
-  const { gateway, vault, reminders, scheduler } = platform();
+  const { gateway, vault, reminders, scheduler, prepareCodeReader, readCode } = platform();
   if (!scheduler) throw new Error('The platform has no scheduler');
   const [plans, banks, identity] = await Promise.all([gateway.plans.list(), gateway.banks.list(), vault.read()]);
   const plan = plans.find(({ id }) => id === planId);
@@ -16,6 +16,7 @@ export async function runScheduledPlan({ planId, opensAt }: Pick<WakeUp, 'planId
   try {
     if (!bank.assisted) return reminders.show(`${plan.name}即將開放`, '請到銀行的官方頁面登錄。', planId);
     if (!identity) return askUser('請先填寫登錄資料');
+    void prepareCodeReader?.().catch(() => undefined);
     await refreshClock();
     const { status, submissions } = await runPlan(plan, opensAt, {
       registration: gateway.registration,
@@ -23,6 +24,7 @@ export async function runScheduledPlan({ planId, opensAt }: Pick<WakeUp, 'planId
       codePerCampaign: bank.codePerCampaign,
       now: currentTime,
       sleep: scheduler.sleep,
+      readCode,
       askCode: (challenge, campaign) => scheduler.askCode({ plan, challenge, campaign, signal }),
       signal,
     });

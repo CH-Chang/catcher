@@ -118,11 +118,11 @@ describe('registration run', () => {
     await startRun(plan);
     await submitCode('0000');
     expect(connector.open).toHaveBeenCalledTimes(2);
-    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確', autoSubmits: false });
+    expect(run()).toMatchObject({ phase: 'code', message: '驗證碼不正確', codeMisses: 1 });
     await refreshCode();
-    expect(run()).toMatchObject({ phase: 'code', message: '', autoSubmits: false });
+    expect(run()).toMatchObject({ phase: 'code', message: '', codeMisses: 1 });
     await startRun(plan);
-    expect(run()?.autoSubmits).toBe(true);
+    expect(run()?.codeMisses).toBe(0);
   });
 
   it('holds the verified session until the opening time', async () => {

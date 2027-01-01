@@ -1,5 +1,5 @@
 import { refreshCode, submitCode, type Run } from '@catcher/client';
-import type { Challenge } from '@catcher/core';
+import { recognitionLimit, type Challenge } from '@catcher/core';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, IconButton } from '../../ui/Button';
@@ -11,7 +11,7 @@ interface CodeFormProps {
   challenge: Challenge;
 }
 
-export function CodeForm({ run: { autoSubmits, awaiting, message, queued, submitted, suggestedCode }, challenge }: CodeFormProps) {
+export function CodeForm({ run: { awaiting, codeMisses, message, queued, submitted, suggestedCode }, challenge }: CodeFormProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const code = typed ?? suggestedCode;
   const [campaign] = awaiting;
@@ -24,7 +24,7 @@ export function CodeForm({ run: { autoSubmits, awaiting, message, queued, submit
     if (needsRefresh) void refreshCode();
   }, [needsRefresh]);
 
-  const readyCode = autoSubmits && typed === null ? suggestedCode : '';
+  const readyCode = codeMisses < recognitionLimit && typed === null ? suggestedCode : '';
 
   useEffect(() => {
     if (readyCode) void submitCode(readyCode);

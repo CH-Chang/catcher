@@ -49,7 +49,7 @@ export function openRun(plan: Plan, purpose: RunPurpose) {
       session: '',
       challenge: null,
       suggestedCode: '',
-      autoSubmits: true,
+      codeMisses: 0,
       opensAt: null,
       campaigns: [],
       queued: new Set(),
@@ -73,9 +73,9 @@ export async function guardRun(task: (signal: AbortSignal) => Promise<void>) {
     if (signal.aborted) return;
     const { code, message } = toCatcherError(error);
     if (code === 'code-rejected' || code === 'session-expired') {
-      const { awaiting } = currentRun();
+      const { awaiting, codeMisses } = currentRun();
       if (code === 'session-expired' && awaiting.length) patchRun({ awaiting: [], queued: new Set(awaiting.map(({ id }) => id)) });
-      patchRun({ autoSubmits: false });
+      patchRun({ codeMisses: codeMisses + 1 });
       return guardRun((next) => requestCode(next, message));
     }
     patchRun({ phase: 'failed', message });

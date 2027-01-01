@@ -45,9 +45,9 @@ test('registers through the worker and keeps the record in D1', async ({ page, c
   await expect(page.getByText('保費 12 期零利率')).toBeVisible();
 });
 
-test('submits a recognized code by itself until the bank rejects one', async ({ page, context, baseURL }) => {
+test('submits a recognized code by itself until the bank rejects three', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
-  const answers = ['x', ''];
+  const answers = ['x', 'x', 'x'];
   let attempts = 0;
   page.on('request', (request) => {
     if (request.url().endsWith('/registration/verify')) attempts += 1;
@@ -70,10 +70,11 @@ test('submits a recognized code by itself until the bank rejects one', async ({ 
   await fillIdentity(page);
   await page.getByRole('button', { name: '儲存並繼續' }).click();
 
-  await expect(page.getByText('請重新輸入驗證碼')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => attempts, { timeout: 30_000 }).toBe(3);
+  await expect(page.getByText('請重新輸入驗證碼')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel('輸入圖中的 4 碼')).toHaveValue(await readCode(page));
-  expect(attempts).toBe(1);
+  expect(attempts).toBe(3);
   await page.getByRole('button', { name: '送出' }).click();
   await expect(page.getByRole('heading', { name: '登錄完成' })).toBeVisible({ timeout: 60_000 });
-  expect(attempts).toBe(2);
+  expect(attempts).toBe(4);
 });

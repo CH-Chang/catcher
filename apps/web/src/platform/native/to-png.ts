@@ -1,5 +1,7 @@
 const width = 480;
 
+export const toReadable = async (source: string) => (source.startsWith('data:image/svg') ? toPng(source) : source);
+
 export async function toPng(source: string) {
   const image = new Image();
   image.src = source;

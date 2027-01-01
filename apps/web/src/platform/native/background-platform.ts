@@ -4,7 +4,7 @@ import { createDevicePlatform } from '../device-platform';
 import { askHost, tellHost } from './background-host';
 import { createBankFetch } from './bank-fetch';
 import { createSecureStorage, createSecureVault, type SecureStore } from './secure-store';
-import { toPng } from './to-png';
+import { toPng, toReadable } from './to-png';
 import { toNativeWakeUps } from './native-background';
 
 const secureStore: SecureStore = {
@@ -21,6 +21,8 @@ export const createBackgroundPlatform = (): Platform => ({
     createSecureStorage(secureStore),
     createSecureVault(secureStore),
   ),
+  prepareCodeReader: () => askHost('prepareCodeReader', {}),
+  readCode: async (image) => askHost('readCode', { image: await toReadable(image) }),
   reminders: {
     read: async () => 'on',
     enable: async () => 'on',

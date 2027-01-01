@@ -27,7 +27,7 @@ export interface Run {
   session: string;
   challenge: Challenge | null;
   suggestedCode: string;
-  autoSubmits: boolean;
+  codeMisses: number;
   opensAt: Date | null;
   campaigns: Campaign[];
   queued: ReadonlySet<string>;

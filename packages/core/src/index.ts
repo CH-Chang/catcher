@@ -13,4 +13,5 @@ export * from './usecases/create-gateway';
 export * from './usecases/dependencies';
 export * from './usecases/run-plan';
 export * from './usecases/send-reminders';
+export * from './usecases/solve-code';
 export * from './usecases/wait-for-opening';

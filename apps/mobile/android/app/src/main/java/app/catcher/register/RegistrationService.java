@@ -42,6 +42,7 @@ public class RegistrationService extends Service {
     private final Map<String, Integer> questions = new HashMap<>();
     private final List<JSObject> queued = new ArrayList<>();
     private Notices notices;
+    private CodeReader reader;
     private PowerManager.WakeLock wakeLock;
     private WebView page;
     private JavaScriptReplyProxy port;
@@ -56,6 +57,7 @@ public class RegistrationService extends Service {
     public void onCreate() {
         isActive = true;
         notices = new Notices(this);
+        reader = new CodeReader(this);
         wakeLock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "catcher:registration");
     }
 
@@ -214,6 +216,15 @@ public class RegistrationService extends Service {
                 resolve(reply, id, true);
             }
             case "show" -> notices.show(data.getString("title"), data.getString("body"), data.getString("planId"));
+            case "prepareCodeReader" -> reader.prepare(
+                () -> main.post(() -> resolve(reply, id, true)),
+                (error) -> main.post(() -> settle(reply, id, "error", error))
+            );
+            case "readCode" -> reader.read(
+                data.getString("image"),
+                (code) -> main.post(() -> resolve(reply, id, code)),
+                (error) -> main.post(() -> settle(reply, id, "error", error))
+            );
             case "askCode" -> {
                 questions.put(data.getString("planId"), id);
                 notices.askCode(data);
@@ -244,6 +255,7 @@ public class RegistrationService extends Service {
     public void onDestroy() {
         isActive = false;
         closePage();
+        reader.close();
         if (wakeLock.isHeld()) wakeLock.release();
     }
 

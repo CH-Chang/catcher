@@ -88,6 +88,39 @@ describe('unattended run', () => {
     expect(askCode).toHaveBeenCalledTimes(3);
   });
 
+  it('recognizes the code without asking anybody', async () => {
+    const readCode = vi.fn(async () => '5678');
+    expect((await runPlan(plan, opensAt, { ...host(), readCode })).status).toBe('done');
+    expect(registration.verify.mock.calls[0][3]).toBe('5678');
+    expect(askCode).not.toHaveBeenCalled();
+  });
+
+  it('asks the user only after recognition failed three times', async () => {
+    const readCode = vi.fn<(image: string) => Promise<string>>();
+    readCode.mockResolvedValueOnce('12').mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue('0000');
+    registration.verify.mockRejectedValueOnce(new CatcherError('code-rejected', '驗證碼不正確'));
+    expect((await runPlan(plan, opensAt, { ...host(), readCode })).status).toBe('done');
+    expect(readCode).toHaveBeenCalledTimes(3);
+    expect(askCode).toHaveBeenCalledTimes(1);
+    expect(registration.verify.mock.calls.map(([, , , code]) => code)).toEqual(['0000', '1234']);
+  });
+
+  it('counts failures across campaigns and starts over after a success', async () => {
+    registration.open.mockResolvedValue({ session: 's', challenge: null });
+    const readCode = vi.fn<(image: string) => Promise<string>>();
+    for (const code of ['', '', '1111', '', '', '']) readCode.mockResolvedValueOnce(code);
+    expect((await runPlan(plan, opensAt, { ...host(true), readCode })).status).toBe('done');
+    expect(readCode).toHaveBeenCalledTimes(6);
+    expect(askCode.mock.calls.map(([, campaign]) => campaign?.id)).toEqual(['2']);
+  });
+
+  it('stops when the bank keeps rejecting before showing another code', async () => {
+    registration.open.mockResolvedValueOnce({ session: 's', challenge }).mockRejectedValue(new CatcherError('code-rejected', '驗證碼不正確'));
+    registration.verify.mockRejectedValue(new CatcherError('code-rejected', '驗證碼不正確'));
+    await expect(runPlan(plan, opensAt, { ...host(), readCode: async () => '0000' })).rejects.toMatchObject({ code: 'code-rejected' });
+    expect(registration.open).toHaveBeenCalledTimes(6);
+  });
+
   it('asks per campaign and keeps going when one is not allowed', async () => {
     registration.open.mockResolvedValue({ session: 's', challenge: null });
     registration.submit.mockRejectedValueOnce(new CatcherError('invalid', '不符合資格'));
