@@ -48,7 +48,7 @@ export function CodeForm({ challenge, message }: { challenge: Challenge; message
         className={`field h-16 text-center text-3xl font-bold tracking-[0.5em] tabular-nums ${message ? 'shake' : ''}`}
       />
       <p id="code-note" role={message ? 'alert' : undefined} className={`mt-1.5 text-sm ${message ? 'text-danger' : 'text-muted'}`}>
-        {message || '輸入完會自動送出。'}
+        {message || '輸入完會自動送出，並視為同意銀行的活動辦法。'}
       </p>
       <div className="mt-6 flex items-center justify-between">
         <span className="text-sm text-muted tabular-nums">{formatRemaining(remaining)} 後更換驗證碼</span>

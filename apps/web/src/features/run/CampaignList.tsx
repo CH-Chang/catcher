@@ -9,23 +9,27 @@ interface CampaignListProps {
 }
 
 export function CampaignList({ campaigns, selected, lockRegistered = false, onChange }: CampaignListProps) {
-  const toggle = (id: string, checked: boolean) => {
+  const toggle = ({ id, exclusiveGroup }: Campaign, checked: boolean) => {
     const next = new Set(selected);
+    if (checked && exclusiveGroup) {
+      for (const campaign of campaigns) if (campaign.exclusiveGroup === exclusiveGroup) next.delete(campaign.id);
+    }
     if (checked) next.add(id);
     else next.delete(id);
     onChange(next);
   };
   return (
     <div className="stagger -mx-3 mt-4">
-      {campaigns.map(({ id, name, registered }) => (
+      {campaigns.map((campaign) => (
         <Checkbox
-          key={id}
-          checked={selected.has(id) || (lockRegistered && registered)}
-          disabled={lockRegistered && registered}
-          onChange={(checked) => toggle(id, checked)}
+          key={campaign.id}
+          checked={selected.has(campaign.id) || (lockRegistered && campaign.registered)}
+          disabled={lockRegistered && campaign.registered}
+          onChange={(checked) => toggle(campaign, checked)}
         >
-          {name}
-          {registered && <span className="ml-2 text-sm font-semibold text-accent">已登錄</span>}
+          {campaign.name}
+          {campaign.registered && <span className="ml-2 text-sm font-semibold text-accent">已登錄</span>}
+          {campaign.exclusiveGroup && <span className="ml-2 text-sm text-muted">同活動擇一</span>}
         </Checkbox>
       ))}
     </div>

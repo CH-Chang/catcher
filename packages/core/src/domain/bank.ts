@@ -1,8 +1,11 @@
+import type { PlanPreset } from './plan';
+
 export interface BankInfo {
   id: string;
   code: string;
   name: string;
   registrationUrl: string;
+  presets?: PlanPreset[];
 }
 
 export interface Bank extends BankInfo {
@@ -19,6 +22,7 @@ export interface Campaign {
   id: string;
   name: string;
   registered: boolean;
+  exclusiveGroup?: string;
 }
 
 export type Outcome = 'registered' | 'full' | 'unconfirmed';

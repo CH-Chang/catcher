@@ -59,6 +59,18 @@ function PlanForm({ draft }: { draft: PlanInput }) {
           />
         )}
       </Field>
+      {!draft.id && bank?.presets && (
+        <div role="group" aria-label="常見活動" className="enter">
+          <p className="mb-1.5 text-sm font-semibold">常見活動</p>
+          <div className="flex flex-wrap gap-2">
+            {bank.presets.map((preset) => (
+              <Button key={preset.name} onClick={() => changeDraft(preset)}>
+                {preset.name}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       {bank?.assisted && (
         <Button onClick={() => browseCampaigns(bank)} className="enter w-full">
           <ListChecks size={18} aria-hidden />

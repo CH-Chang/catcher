@@ -68,6 +68,19 @@ test('opens the official site for banks without assistance', async ({ page }) =>
   await expect(page.getByRole('region', { name: '這期已登錄' })).toContainText('玉山旅遊');
 });
 
+test('adds a well-known campaign from its preset', async ({ page }) => {
+  await page.getByRole('button', { name: '新增活動' }).click();
+  await choose(page, '銀行', '凱基銀行');
+  await page.getByRole('button', { name: '魔BUY卡行動支付加碼' }).click();
+  await expect(page.getByLabel('活動名稱')).toHaveValue('魔BUY卡行動支付加碼');
+  await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('09 時');
+  await choose(page, '銀行', '彰化銀行');
+  await page.getByRole('button', { name: 'My樂卡行動支付加碼' }).click();
+  await expect(page.getByRole('switch', { name: '只開放當天' })).toBeChecked();
+  await page.getByRole('button', { name: '加入時刻表' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'My樂卡行動支付加碼' })).toBeVisible();
+});
+
 test('keeps, edits, and removes a monthly plan', async ({ page }) => {
   await page.getByRole('button', { name: '新增活動' }).click();
   await page.getByLabel('活動名稱').fill('每月活動');

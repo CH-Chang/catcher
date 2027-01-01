@@ -4,6 +4,7 @@ import {
   selectCampaigns,
   sleep,
   toCatcherError,
+  withoutConflicts,
   withRetry,
   type Campaign,
   type Plan,
@@ -139,6 +140,7 @@ async function chooseCampaigns(signal: AbortSignal, campaigns: Campaign[]) {
   const matched = selectCampaigns(campaigns, currentRun().plan.filter);
   if (!matched.length) return patchRun({ phase: 'choosing' });
   const remaining = matched.filter(({ registered }) => !registered);
+  if (withoutConflicts(remaining).length < remaining.length) return patchRun({ phase: 'choosing' });
   if (remaining.length) return submitCampaigns(signal, remaining);
   await finishRun(matched, 'registered');
 }

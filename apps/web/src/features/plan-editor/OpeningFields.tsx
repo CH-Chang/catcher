@@ -2,6 +2,7 @@ import { taipeiDate, type Opening } from '@catcher/core';
 import { Calendar } from '../../ui/Calendar';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
+import { Switch } from '../../ui/Switch';
 
 interface OpeningFieldsProps {
   opening: Opening;
@@ -38,6 +39,19 @@ export function OpeningFields({ opening, onChange }: OpeningFieldsProps) {
       />
       {opening.type === 'monthly' && (
         <MonthDays days={opening.days} onChange={(days) => onChange({ ...opening, days })} />
+      )}
+      {opening.type === 'monthly' && (
+        <div className="enter flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold">只開放當天</p>
+            <p className="text-sm text-muted">當天結束後就不能登錄。</p>
+          </div>
+          <Switch
+            label="只開放當天"
+            checked={Boolean(opening.closesSameDay)}
+            onChange={() => onChange({ ...opening, closesSameDay: !opening.closesSameDay })}
+          />
+        </div>
       )}
       {opening.type === 'once' && (
         <Calendar value={opening.date} min={today()} onChange={(date) => onChange({ ...opening, date })} />

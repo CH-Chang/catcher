@@ -1,5 +1,5 @@
 import { pickCampaigns, submitSelection } from '@catcher/client';
-import type { Campaign } from '@catcher/core';
+import { withoutConflicts, type Campaign } from '@catcher/core';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { CampaignList, NoCampaigns } from './CampaignList';
@@ -9,12 +9,13 @@ export function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }) {
   if (!campaigns.length) return <NoCampaigns />;
   const picked = campaigns.filter(({ id }) => selected.has(id));
   const remaining = picked.filter(({ registered }) => !registered);
-  const isAllSelected = selected.size === campaigns.length;
+  const selectable = withoutConflicts(campaigns);
+  const isAllSelected = selectable.every(({ id }) => selected.has(id));
   return (
     <div>
       <div className="flex items-center justify-between gap-4">
         <h3 className="text-xl font-bold">目前有 {campaigns.length} 個活動</h3>
-        <Button variant="quiet" onClick={() => setSelected(new Set(isAllSelected ? [] : campaigns.map(({ id }) => id)))}>
+        <Button variant="quiet" onClick={() => setSelected(new Set(isAllSelected ? [] : selectable.map(({ id }) => id)))}>
           {isAllSelected ? '取消全選' : '全選'}
         </Button>
       </div>

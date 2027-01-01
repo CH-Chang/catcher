@@ -44,7 +44,7 @@ function RunView({ run, bank }: { run: Run; bank: Bank }) {
     case 'waiting':
       return <OpeningCountdown opensAt={run.opensAt!} clockOffset={run.clockOffset} />;
     case 'choosing':
-      return <CampaignChoice campaigns={run.campaigns} />;
+      return <CampaignChoice campaigns={run.campaigns} filter={run.plan.filter} />;
     case 'done':
       return <RunResult run={run} bank={bank} />;
     case 'failed':

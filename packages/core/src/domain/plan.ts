@@ -2,7 +2,7 @@ import type { Campaign, Outcome } from './bank';
 import { CatcherError } from './errors';
 
 export type Opening =
-  | { type: 'monthly'; days: number[]; time: string }
+  | { type: 'monthly'; days: number[]; time: string; closesSameDay?: boolean }
   | { type: 'once'; date: string; time: string }
   | { type: 'always' };
 
@@ -21,6 +21,8 @@ export interface Plan {
 }
 
 export type PlanInput = Omit<Plan, 'id'> & { id?: string };
+
+export type PlanPreset = Pick<Plan, 'name' | 'filter' | 'opening'>;
 
 export interface RegistrationRecord {
   id: string;
@@ -47,6 +49,12 @@ export function selectCampaigns(campaigns: Campaign[], { include, exclude }: Cam
   const excluded = exclude ? new RegExp(exclude, 'iu') : null;
   return campaigns.filter(({ name }) => included.test(name) && !excluded?.test(name));
 }
+
+export const withoutConflicts = (campaigns: Campaign[]) =>
+  campaigns.filter(
+    ({ exclusiveGroup }, index) =>
+      !exclusiveGroup || !campaigns.some((other, position) => position !== index && other.exclusiveGroup === exclusiveGroup),
+  );
 
 const toPattern = (name: string) => name.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/\d+(?=[年月])/g, '\\d+');
 

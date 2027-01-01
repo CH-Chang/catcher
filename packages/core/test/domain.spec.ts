@@ -41,6 +41,14 @@ describe('schedule', () => {
     expect(nextReminder(plan, at('2027-01-10T14:55'))).toEqual(at('2027-02-10T14:55'));
   });
 
+  it('closes at the end of the day when only open that day', () => {
+    const sameDay = planWith({ type: 'monthly', days: [1], time: '08:00', closesSameDay: true });
+    const statusAt = (time: string) => planProgress(sameDay, [], at(time)).status;
+    expect(statusAt('2027-01-01T07:59')).toBe('waiting');
+    expect(statusAt('2027-01-01T23:59')).toBe('open');
+    expect(statusAt('2027-01-02T00:00')).toBe('waiting');
+  });
+
   it('knows when a plan is inside its reminder window', () => {
     const plan = planWith(monthly([10]));
     expect(isOpeningSoon(plan, at('2027-01-10T14:54'))).toBe(false);

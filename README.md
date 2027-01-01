@@ -52,8 +52,8 @@ React Native 沿用 `packages/client`，實作 `packages/client/src/platform.ts`
 
 | 方式 | 銀行 |
 |---|---|
-| 協助登錄 | 遠東商銀 |
-| 提醒並開啟官方頁面 | 國泰世華、中國信託、玉山、台新、富邦、永豐、第一、兆豐、聯邦 |
+| 協助登錄 | 遠東商銀、彰化銀行 |
+| 提醒並開啟官方頁面 | 國泰世華、中國信託、玉山、台新、富邦、永豐、第一、兆豐、聯邦、凱基 |
 
 加入協助登錄：在 `packages/banks/src/<銀行>/connector.ts` 實作 `BankConnector`，再加進 `packages/banks/src/index.ts` 的 `createConnectors`。
 

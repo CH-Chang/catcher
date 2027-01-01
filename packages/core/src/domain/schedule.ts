@@ -54,6 +54,15 @@ const sameMonth = (a: Date, b: Date) => {
   return first.year === second.year && first.month === second.month;
 };
 
+const sameDay = (a: Date, b: Date) => sameMonth(a, b) && taipeiDate(a).day === taipeiDate(b).day;
+
+function isWithinOpening(opening: Opening, now: Date) {
+  const previous = previousOpening(opening, now);
+  if (!previous) return false;
+  if (opening.type !== 'monthly') return true;
+  return opening.closesSameDay ? sameDay(previous, now) : sameMonth(previous, now);
+}
+
 export type PlanStatus = 'open' | 'waiting' | 'done';
 
 export interface PlanProgress {
@@ -70,7 +79,5 @@ export function planProgress(plan: Plan, records: RegistrationRecord[], now: Dat
   const isDone = opening.type === 'once' ? registered.length > 0 : registered.some((date) => sameMonth(date, now));
   if (isDone) return { status: 'done', opensAt };
   if (opening.type === 'always') return { status: 'open', opensAt: null };
-  const previous = previousOpening(opening, now);
-  const isOpen = previous !== null && (opening.type === 'once' || sameMonth(previous, now));
-  return { status: isOpen ? 'open' : 'waiting', opensAt };
+  return { status: isWithinOpening(opening, now) ? 'open' : 'waiting', opensAt };
 }

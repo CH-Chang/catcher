@@ -13,7 +13,7 @@ const plan = z.object({
   name: z.string().max(80),
   filter: z.object({ include: pattern, exclude: pattern }),
   opening: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('monthly'), days: z.array(z.number().int()).max(31), time }),
+    z.object({ type: z.literal('monthly'), days: z.array(z.number().int()).max(31), time, closesSameDay: z.boolean().optional() }),
     z.object({ type: z.literal('once'), date: z.string().max(10), time }),
     z.object({ type: z.literal('always') }),
   ]),

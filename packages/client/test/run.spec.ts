@@ -118,6 +118,15 @@ describe('registration run', () => {
     expect(run()?.phase).toBe('done');
   });
 
+  it('asks before registering campaigns that exclude each other', async () => {
+    const exclusive = campaigns.map((campaign) => ({ ...campaign, exclusiveGroup: 'x' }));
+    connector.verify.mockResolvedValue({ state: 's', campaigns: exclusive });
+    await startRun({ ...plan, filter: { include: '', exclude: '' } });
+    await submitCode('1234');
+    expect(run()?.phase).toBe('choosing');
+    expect(connector.submit).not.toHaveBeenCalled();
+  });
+
   it('browses a bank, fills the draft, and keeps the catalog', async () => {
     editPlan();
     await browseCampaigns({ ...bank, assisted: true });
