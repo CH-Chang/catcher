@@ -17,6 +17,7 @@ export * from './actions/save-plan';
 export * from './actions/sign-in';
 export * from './actions/sign-out';
 export * from './actions/start-app';
+export * from './actions/start-reminded-run';
 export * from './actions/start-run';
 export * from './actions/submit-code';
 export * from './actions/submit-selection';

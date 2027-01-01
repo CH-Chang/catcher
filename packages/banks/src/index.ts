@@ -39,6 +39,8 @@ import { tcbbank } from './tcbbank/info';
 import { ubot } from './ubot/info';
 import { yuanta } from './yuanta/info';
 
+export type { BankReply } from './http/bank-session';
+
 export const banks: readonly BankInfo[] = [
   cathay,
   ctbc,

@@ -1,7 +1,7 @@
 import { createGateway, noSeal, sleep, type BankConnector, type Campaign } from '@catcher/core';
 import { createKeyValueRepositories, createMemoryStorage } from '@catcher/storage/key-value';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { configurePlatform, removePlan, runScheduledPlan, savePlan, signOut, startApp, useCatcher, type Scheduler } from '../src';
+import { configurePlatform, removePlan, runScheduledPlan, savePlan, signOut, startApp, startRemindedRun, toggleReminders, useCatcher, type Scheduler } from '../src';
 
 const campaigns: Campaign[] = [{ id: '1', name: '旅遊', registered: false }];
 const user = { id: 'user', name: '', email: '', picture: '' };
@@ -83,4 +83,19 @@ it('asks the user for help instead of failing silently', async () => {
   await runScheduledPlan({ planId: 'plan', opensAt: new Date() });
   expect(show.mock.calls.map(([, body]) => body)).toEqual(['請開啟 Catcher 完成登錄', '請先填寫登錄資料']);
   expect(submit).not.toHaveBeenCalled();
+});
+
+it('schedules again after reminders are turned on', async () => {
+  const before = scheduler.sync.mock.calls.length;
+  await toggleReminders();
+  expect(scheduler.sync.mock.calls.length).toBe(before + 1);
+  expect(lastSync()).toMatchObject([{ planId: 'plan' }]);
+});
+
+it('opens the run of a tapped reminder once the app has loaded', async () => {
+  useCatcher.setState({ status: 'loading', plans: [] });
+  startRemindedRun('plan');
+  expect(useCatcher.getState().run).toBeNull();
+  await startApp();
+  await vi.waitFor(() => expect(useCatcher.getState().run).toMatchObject({ plan: { id: 'plan' }, phase: 'code' }));
 });

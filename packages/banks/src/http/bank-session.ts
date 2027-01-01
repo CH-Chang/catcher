@@ -11,7 +11,9 @@ export interface BankResponse {
   dataUrl(): string;
 }
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+export type BankReply = Pick<Response, 'status' | 'ok' | 'headers' | 'arrayBuffer'>;
+
+export type Fetch = (url: string, init: RequestInit) => Promise<BankReply>;
 
 const timeout = 12_000;
 const maxRedirects = 5;

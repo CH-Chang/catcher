@@ -48,7 +48,8 @@ const keepErrorReplies =
   async (url, init) => {
     const response = await fetch(url, init);
     const isReply = response.headers.get('Content-Type')?.includes('json');
-    return response.ok || !isReply ? response : new Response(response.body, { headers: response.headers });
+    if (response.ok || !isReply) return response;
+    return { status: 200, ok: true, headers: response.headers, arrayBuffer: () => response.arrayBuffer() };
   };
 
 export function toCampaigns(options: EntieOption[], now = Date.now()): Campaign[] {

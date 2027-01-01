@@ -8,3 +8,4 @@ dist/
 dist-browser/
 test-results/
 playwright-report/
+dist-native/

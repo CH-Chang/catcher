@@ -7,10 +7,13 @@
     "dev:server": "vite --mode server",
     "build": "vite build --mode server",
     "build:e2e": "vite build --mode e2e --outDir dist-browser",
+    "build:native": "vite build --mode native --outDir dist-native",
     "typecheck": "tsc",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
     "@catcher/banks": "workspace:*",
     "@catcher/client": "workspace:*",
     "@catcher/core": "workspace:*",
@@ -28,9 +31,9 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "jose": "^6.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "jose": "^6.3.1"
+    "vite": "^8.4.6"
   }
 }

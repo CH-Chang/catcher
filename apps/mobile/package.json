@@ -1,0 +1,20 @@
+{
+  "name": "@catcher/mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "pnpm --filter @catcher/web build:native && cap sync android",
+    "apk": "pnpm run sync && node scripts/gradle.mjs assembleDebug",
+    "release": "pnpm run sync && node scripts/gradle.mjs assembleRelease bundleRelease",
+    "start": "pnpm run apk && cap run android --no-sync",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CATCHER</string>
+    <string name="title_activity_main">CATCHER</string>
+    <string name="package_name">app.catcher.register</string>
+    <string name="custom_url_scheme">app.catcher.register</string>
+</resources>
