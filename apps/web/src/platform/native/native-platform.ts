@@ -3,6 +3,7 @@ import { createConnectors } from '@catcher/banks';
 import type { Platform } from '@catcher/client';
 import { createDevicePlatform, deviceUser } from '../device-platform';
 import { createBankFetch, type SendToBank } from './bank-fetch';
+import { nativeBattery } from './native-battery';
 import { nativeCodeReader } from './native-code-reader';
 import { createSecureStorage, createSecureVault, type SecureStore } from './secure-store';
 import { followNotices, nativeReminders, nativeScheduler } from './native-background';
@@ -25,5 +26,6 @@ export function createNativePlatform(): Platform {
     reminders: nativeReminders,
     scheduler: nativeScheduler,
     updates: nativeUpdates,
+    battery: nativeBattery,
   };
 }

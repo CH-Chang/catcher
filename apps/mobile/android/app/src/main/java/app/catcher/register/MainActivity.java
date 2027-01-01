@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(BackgroundPlugin.class);
         registerPlugin(BankHttpPlugin.class);
+        registerPlugin(BatteryPlugin.class);
         registerPlugin(CodeReaderPlugin.class);
         registerPlugin(SecureStorePlugin.class);
         super.onCreate(savedInstanceState);

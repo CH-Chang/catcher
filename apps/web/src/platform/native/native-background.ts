@@ -1,5 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { offerUpdate, refreshRecords, startRemindedRun, type Platform, type ReminderState, type Scheduler } from '@catcher/client';
+import { checkBattery, offerUpdate, refreshRecords, startRemindedRun, type Platform, type ReminderState, type Scheduler } from '@catcher/client';
 import { sleep, type WakeUp } from '@catcher/core';
 
 interface Background {
@@ -37,5 +37,6 @@ export function followNotices() {
     if (document.hidden) return;
     void refreshRecords();
     void offerUpdate();
+    void checkBattery();
   });
 }

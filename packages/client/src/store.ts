@@ -1,6 +1,6 @@
 import type { Bank, Campaign, Challenge, Identity, Outcome, Plan, PlanInput, RegistrationRecord, Submission } from '@catcher/core';
 import { create } from 'zustand';
-import type { Connection, ReminderState, SignInMethod, User } from './platform';
+import type { BatteryState, Connection, ReminderState, SignInMethod, User } from './platform';
 
 export type RunPhase =
   | 'identity'
@@ -67,6 +67,7 @@ export interface CatcherState {
   draft: PlanInput | null;
   reminders: ReminderState;
   runsInBackground: boolean;
+  battery: (BatteryState & { isOpen: boolean }) | null;
   run: Run | null;
   pending: ReadonlySet<string>;
   toast: Toast | null;
@@ -94,6 +95,7 @@ export const useCatcher = create<CatcherState>()(() => ({
   unavailable: null,
   reminders: 'off',
   runsInBackground: false,
+  battery: null,
   pending: new Set<string>(),
   toast: null,
   clock: { offset: 0, accuracy: null },

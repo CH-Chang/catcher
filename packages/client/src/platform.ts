@@ -32,6 +32,19 @@ export interface AppUpdates {
   install(onProgress: (percent: number) => void): Promise<void>;
 }
 
+export interface BatteryState {
+  isLimited: boolean;
+  needsAutoStart: boolean;
+}
+
+export interface Battery {
+  read(): Promise<BatteryState>;
+  relax(): Promise<BatteryState>;
+  openSettings(): Promise<BatteryState>;
+  hasSeenAdvice(): boolean;
+  rememberAdvice(): void;
+}
+
 export interface Platform {
   gateway: Gateway;
   auth: {
@@ -57,6 +70,7 @@ export interface Platform {
   };
   scheduler?: Scheduler;
   updates?: AppUpdates;
+  battery?: Battery;
   prepareCodeReader?(): Promise<void>;
   readCode?(image: string): Promise<string>;
 }
