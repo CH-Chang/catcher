@@ -1,7 +1,6 @@
-import { createTimetable, useCatcher } from '@catcher/client';
-import type { Plan, PlanStatus } from '@catcher/core';
+import { createTimetable, editPlan, useCatcher } from '@catcher/client';
+import type { PlanStatus } from '@catcher/core';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
 import { PageTitle } from '../../app/PageTitle';
 import { Button } from '../../ui/Button';
 import { useNow } from '../../ui/use-now';
@@ -16,7 +15,6 @@ const sections: { status: PlanStatus; title: string }[] = [
 
 export function TimetablePage() {
   const { plans, banks, records } = useCatcher();
-  const [editing, setEditing] = useState<Plan | 'new' | null>(null);
   const now = useNow();
   const rows = createTimetable(plans, banks, records, now);
   return (
@@ -24,7 +22,7 @@ export function TimetablePage() {
       <PageTitle
         action={
           plans.length > 0 && (
-            <Button variant="primary" onClick={() => setEditing('new')}>
+            <Button variant="primary" onClick={() => editPlan()}>
               <Plus size={18} aria-hidden />
               新增活動
             </Button>
@@ -39,7 +37,7 @@ export function TimetablePage() {
           <p className="mt-2 max-w-md leading-relaxed text-muted">
             加入活動和開放時間，快開放時會提醒你。不確定活動名稱也可以選擇全部登錄。
           </p>
-          <Button variant="primary" onClick={() => setEditing('new')} className="mt-6">
+          <Button variant="primary" onClick={() => editPlan()} className="mt-6">
             <Plus size={18} aria-hidden />
             新增活動
           </Button>
@@ -56,7 +54,7 @@ export function TimetablePage() {
                 </h2>
                 <ul className="stagger divide-y divide-line border-y border-line">
                   {items.map((row) => (
-                    <TimetableItem key={row.plan.id} row={row} now={now} onEdit={() => setEditing(row.plan)} />
+                    <TimetableItem key={row.plan.id} row={row} now={now} onEdit={() => editPlan(row.plan)} />
                   ))}
                 </ul>
               </section>
@@ -64,7 +62,7 @@ export function TimetablePage() {
           );
         })}
       </div>
-      <PlanEditor target={editing} onClose={() => setEditing(null)} />
+      <PlanEditor />
     </>
   );
 }

@@ -48,6 +48,13 @@ export function selectCampaigns(campaigns: Campaign[], { include, exclude }: Cam
   return campaigns.filter(({ name }) => included.test(name) && !excluded?.test(name));
 }
 
+const toPattern = (name: string) => name.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/\d+(?=[年月])/g, '\\d+');
+
+export const filterFor = (campaigns: Campaign[]): CampaignFilter => ({
+  include: campaigns.map(({ name }) => toPattern(name)).join('|'),
+  exclude: '',
+});
+
 const isTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 function isOpening(opening: Opening) {

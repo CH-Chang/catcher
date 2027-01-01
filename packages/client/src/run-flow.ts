@@ -11,7 +11,7 @@ import {
 import { measureClockOffset } from './clock';
 import { showToast } from './feedback';
 import { platform } from './platform';
-import { useCatcher, type Run, type RunPhase } from './store';
+import { useCatcher, type Run, type RunPhase, type RunPurpose } from './store';
 
 const longestWait = 15 * 60_000;
 const listingAttempts = 6;
@@ -29,12 +29,13 @@ export const currentRun = () => {
 export const patchRun = (patch: Partial<Run>) =>
   useCatcher.setState(({ run }) => (run ? { run: { ...run, ...patch } } : {}));
 
-export function openRun(plan: Plan) {
+export function openRun(plan: Plan, purpose: RunPurpose) {
   controller.abort();
   controller = new AbortController();
   useCatcher.setState({
     run: {
       plan,
+      purpose,
       phase: 'connecting',
       attempt: 1,
       message: '',
@@ -84,13 +85,15 @@ export async function requestCode(signal: AbortSignal, message = '') {
 
 export async function verifyCode(signal: AbortSignal, code: string) {
   const { identity } = useCatcher.getState();
-  const { plan, session } = currentRun();
+  const { plan, purpose, session } = currentRun();
   if (!identity) return patchRun({ phase: 'identity' });
   patchRun({ message: '' });
   const verified = await step('verifying', signal, () =>
     platform().gateway.registration.verify(plan.bankId, session, identity, code),
   );
   patchRun(verified);
+  useCatcher.setState(({ catalogs }) => ({ catalogs: { ...catalogs, [plan.bankId]: verified.campaigns } }));
+  if (purpose === 'browse') return patchRun({ phase: 'browsing' });
   const clockOffset = await measureClockOffset();
   signal.throwIfAborted();
   const now = Date.now() + clockOffset;
@@ -155,8 +158,9 @@ export async function submitCampaigns(signal: AbortSignal, campaigns: Campaign[]
 const outcomeTitles = { registered: '登錄完成', full: '活動已額滿', unconfirmed: '請確認登錄結果' };
 
 async function finishRun(submitted: Campaign[], outcome: NonNullable<Run['outcome']>) {
-  const { plan } = currentRun();
+  const { plan, purpose } = currentRun();
   patchRun({ phase: 'done', submitted, outcome });
+  if (purpose === 'browse') useCatcher.setState({ draft: null });
   platform().reminders.show(outcomeTitles[outcome], plan.name);
   try {
     const added = await platform().gateway.records.add(

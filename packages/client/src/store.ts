@@ -1,4 +1,4 @@
-import type { Bank, Campaign, Challenge, Identity, Outcome, Plan, RegistrationRecord } from '@catcher/core';
+import type { Bank, Campaign, Challenge, Identity, Outcome, Plan, PlanInput, RegistrationRecord } from '@catcher/core';
 import { create } from 'zustand';
 import type { ReminderState, SignInMethod, User } from './platform';
 
@@ -7,6 +7,7 @@ export type RunPhase =
   | 'connecting'
   | 'code'
   | 'verifying'
+  | 'browsing'
   | 'waiting'
   | 'listing'
   | 'choosing'
@@ -14,8 +15,11 @@ export type RunPhase =
   | 'done'
   | 'failed';
 
+export type RunPurpose = 'register' | 'browse';
+
 export interface Run {
   plan: Plan;
+  purpose: RunPurpose;
   phase: RunPhase;
   attempt: number;
   message: string;
@@ -42,6 +46,8 @@ export interface CatcherState {
   plans: Plan[];
   records: RegistrationRecord[];
   identity: Identity | null;
+  catalogs: Record<string, Campaign[]>;
+  draft: PlanInput | null;
   reminders: ReminderState;
   run: Run | null;
   pending: ReadonlySet<string>;
@@ -54,6 +60,8 @@ export const signedOutState = {
   plans: [],
   records: [],
   identity: null,
+  catalogs: {},
+  draft: null,
   run: null,
 } satisfies Partial<CatcherState>;
 

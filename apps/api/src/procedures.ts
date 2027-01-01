@@ -4,7 +4,7 @@ import { isPushEndpoint } from './web-push';
 
 const id = z.string().min(1).max(64);
 const session = z.string().max(32_768);
-const pattern = z.string().max(200);
+const pattern = z.string().max(4_000);
 const time = z.string().max(5);
 
 const plan = z.object({

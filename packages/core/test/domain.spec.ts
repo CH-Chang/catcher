@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   CatcherError,
+  filterFor,
   isIdNumber,
   isOpeningSoon,
   nextOpening,
@@ -76,6 +77,16 @@ describe('selectCampaigns', () => {
       '日本旅遊加碼',
       '保費分期',
     ]);
+  });
+});
+
+describe('filterFor', () => {
+  const campaign = (name: string) => ({ id: name, name, registered: false });
+
+  it('matches the same campaigns next month and treats symbols literally', () => {
+    const filter = filterFor([campaign('1月旅遊加碼(限量)'), campaign('超市 3%+')]);
+    const later = ['12月旅遊加碼(限量)', '超市 3%+', '1月旅遊加碼限量', '超市 3%'].map(campaign);
+    expect(selectCampaigns(later, filter).map(({ name }) => name)).toEqual(['12月旅遊加碼(限量)', '超市 3%+']);
   });
 });
 

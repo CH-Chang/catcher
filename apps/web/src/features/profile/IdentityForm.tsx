@@ -8,7 +8,13 @@ const formatBirthday = (value: string) =>
 
 const digitsOf = (value: string) => value.replace(/\D/g, '').slice(0, 8);
 
-export function IdentityForm({ submitLabel, onSaved }: { submitLabel: string; onSaved: () => void }) {
+interface IdentityFormProps {
+  submitLabel: string;
+  onSaved?: () => void;
+  onCancel?: () => void;
+}
+
+export function IdentityForm({ submitLabel, onSaved, onCancel }: IdentityFormProps) {
   const identity = useCatcher((state) => state.identity);
   const [idNumber, setIdNumber] = useState(identity?.idNumber ?? '');
   const [birthday, setBirthday] = useState(digitsOf(identity?.birthday ?? ''));
@@ -17,7 +23,7 @@ export function IdentityForm({ submitLabel, onSaved }: { submitLabel: string; on
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const [year, month, day] = [birthday.slice(0, 4), birthday.slice(4, 6), birthday.slice(6)];
-    if (await saveIdentity({ idNumber, birthday: `${year}-${month}-${day}` })) onSaved();
+    if (await saveIdentity({ idNumber, birthday: `${year}-${month}-${day}` })) onSaved?.();
   };
 
   return (
@@ -44,9 +50,16 @@ export function IdentityForm({ submitLabel, onSaved }: { submitLabel: string; on
       <p className="text-sm leading-relaxed text-muted">
         資料加密存在這台裝置，只有登錄時才會傳送給銀行，不會存進伺服器。
       </p>
-      <Button type="submit" variant="primary" busy={busy} className="justify-self-end">
-        {submitLabel}
-      </Button>
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button variant="quiet" onClick={onCancel}>
+            取消
+          </Button>
+        )}
+        <Button type="submit" variant="primary" busy={busy}>
+          {submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

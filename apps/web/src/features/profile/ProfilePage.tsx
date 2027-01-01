@@ -1,13 +1,12 @@
-import { clearIdentity, signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
+import { signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
 import { useState, type ReactNode } from 'react';
 import { PageTitle } from '../../app/PageTitle';
 import { setTheme, useTheme } from '../../app/theme';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { Dialog } from '../../ui/Dialog';
 import { Segmented } from '../../ui/Segmented';
 import { Switch } from '../../ui/Switch';
-import { IdentityForm } from './IdentityForm';
+import { IdentitySection } from './IdentitySection';
 
 const reminderNotes: Record<ReminderState, string> = {
   on: '活動開放前會傳送通知到這台裝置。',
@@ -16,29 +15,17 @@ const reminderNotes: Record<ReminderState, string> = {
   unsupported: '目前的環境不支援推播。iPhone 請先把網站加入主畫面。',
 };
 
-export function SettingsPage() {
-  const { identity, reminders, user } = useCatcher();
+export function ProfilePage() {
+  const { reminders, user } = useCatcher();
   const theme = useTheme((state) => state.theme);
-  const [dialog, setDialog] = useState<'identity' | 'clear' | 'sign-out' | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const toggling = usePending('toggle-reminders');
-  const clearing = usePending('clear-identity');
   const signingOut = usePending('sign-out');
-  const close = () => setDialog(null);
   return (
     <>
-      <PageTitle>設定</PageTitle>
+      <PageTitle>個人設定</PageTitle>
       <div className="stagger divide-y divide-line border-y border-line">
-        <Row
-          title="登錄資料"
-          note={identity ? `${identity.idNumber.slice(0, 3)}＊＊＊＊${identity.idNumber.slice(-3)}` : '填寫後才能協助登錄。'}
-        >
-          {identity && (
-            <Button variant="quiet" onClick={() => setDialog('clear')}>
-              清除
-            </Button>
-          )}
-          <Button onClick={() => setDialog('identity')}>{identity ? '修改' : '填寫'}</Button>
-        </Row>
+        <IdentitySection />
         <Row title="開放提醒" note={reminderNotes[reminders]}>
           <Switch
             label="開放提醒"
@@ -60,29 +47,17 @@ export function SettingsPage() {
           />
         </div>
         <Row title={user?.name || '帳號'} note={user?.email ?? ''}>
-          <Button onClick={() => setDialog('sign-out')}>登出</Button>
+          <Button onClick={() => setLeaving(true)}>登出</Button>
         </Row>
       </div>
-      <Dialog open={dialog === 'identity'} title="登錄資料" onClose={close}>
-        <IdentityForm submitLabel="儲存" onSaved={close} />
-      </Dialog>
       <ConfirmDialog
-        open={dialog === 'clear'}
-        title="清除登錄資料？"
-        description="清除後，下次登錄要重新填寫身分證字號和生日。"
-        confirmLabel="清除資料"
-        busy={clearing}
-        onConfirm={async () => (await clearIdentity()) && close()}
-        onClose={close}
-      />
-      <ConfirmDialog
-        open={dialog === 'sign-out'}
+        open={leaving}
         title="要登出嗎？"
         description="這台裝置上的登錄資料會一併清除，也不會再收到提醒。"
         confirmLabel="登出"
         busy={signingOut}
         onConfirm={signOut}
-        onClose={close}
+        onClose={() => setLeaving(false)}
       />
     </>
   );

@@ -1,11 +1,11 @@
-import { CalendarClock, History, Settings } from 'lucide-react';
+import { CalendarClock, History, UserRound } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { Brand } from './Brand';
 
 const pages = [
   { path: '/', label: '時刻表', icon: CalendarClock },
   { path: '/records', label: '紀錄', icon: History },
-  { path: '/settings', label: '設定', icon: Settings },
+  { path: '/profile', label: '個人設定', icon: UserRound },
 ];
 
 export function Navigation() {

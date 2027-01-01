@@ -1,12 +1,16 @@
-import type { RunPhase } from '@catcher/client';
+import type { Run, RunPhase } from '@catcher/client';
 
-const steps = ['連線', '驗證', '登錄', '完成'];
+const steps = {
+  register: ['連線', '驗證', '登錄', '完成'],
+  browse: ['連線', '驗證', '挑選', '完成'],
+};
 
 const positions: Record<RunPhase, number> = {
   identity: 0,
   connecting: 0,
   code: 1,
   verifying: 1,
+  browsing: 2,
   waiting: 2,
   listing: 2,
   choosing: 2,
@@ -15,11 +19,11 @@ const positions: Record<RunPhase, number> = {
   failed: 0,
 };
 
-export function RunSteps({ phase }: { phase: RunPhase }) {
+export function RunSteps({ run: { phase, purpose } }: { run: Run }) {
   const position = positions[phase];
   return (
     <ol className="mb-6 grid grid-cols-4 gap-1.5 text-sm">
-      {steps.map((step, index) => (
+      {steps[purpose].map((step, index) => (
         <li key={step} aria-current={index === position ? 'step' : undefined}>
           <span className="block h-1 overflow-hidden rounded-full bg-sunken">
             <span

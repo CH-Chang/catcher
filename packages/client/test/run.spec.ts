@@ -1,7 +1,27 @@
-import { CatcherError, createGateway, noSeal, type BankConnector, type Campaign, type Gateway, type Plan } from '@catcher/core';
+import {
+  CatcherError,
+  createGateway,
+  noSeal,
+  selectCampaigns,
+  type BankConnector,
+  type Campaign,
+  type Gateway,
+  type Plan,
+} from '@catcher/core';
 import { createKeyValueRepositories, createMemoryStorage } from '@catcher/storage/key-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cancelRun, configurePlatform, startApp, startRun, submitCode, submitSelection, useCatcher } from '../src';
+import {
+  browseCampaigns,
+  cancelRun,
+  configurePlatform,
+  editPlan,
+  pickCampaigns,
+  startApp,
+  startRun,
+  submitCode,
+  submitSelection,
+  useCatcher,
+} from '../src';
 
 const bank = { id: 'bank', code: '000', name: '測試銀行', registrationUrl: 'https://bank.test' };
 const campaigns: Campaign[] = [
@@ -96,6 +116,30 @@ describe('registration run', () => {
     await vi.advanceTimersByTimeAsync(2_000);
     await submitted;
     expect(run()?.phase).toBe('done');
+  });
+
+  it('browses a bank, fills the draft, and keeps the catalog', async () => {
+    editPlan();
+    await browseCampaigns({ ...bank, assisted: true });
+    await submitCode('1234');
+    expect(run()?.phase).toBe('browsing');
+    expect(connector.submit).not.toHaveBeenCalled();
+    pickCampaigns([campaigns[0]]);
+    const { draft, catalogs } = useCatcher.getState();
+    expect(run()).toBeNull();
+    expect(draft?.name).toBe(campaigns[0].name);
+    expect(selectCampaigns(catalogs[bank.id], draft!.filter)).toEqual([campaigns[0]]);
+  });
+
+  it('registers straight from the catalog with a single code', async () => {
+    editPlan();
+    await browseCampaigns({ ...bank, assisted: true });
+    await submitCode('1234');
+    await submitSelection([campaigns[0]]);
+    expect(run()?.phase).toBe('done');
+    expect(connector.open).toHaveBeenCalledTimes(1);
+    expect(useCatcher.getState().draft).toBeNull();
+    expect(useCatcher.getState().records).toHaveLength(1);
   });
 
   it('follows the server clock when the device is slow', async () => {

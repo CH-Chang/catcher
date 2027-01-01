@@ -31,6 +31,26 @@ test('registers the campaigns that match the filter', async ({ page }) => {
   await expect(page.getByRole('main').getByText('日本旅遊消費加碼 5%')).toBeVisible();
 });
 
+test('picks campaigns from the bank before saving a plan', async ({ page }) => {
+  await page.getByRole('button', { name: '新增活動' }).click();
+  await page.getByRole('button', { name: '查詢目前的活動' }).click();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await enterCode(page);
+  const browser = page.getByRole('dialog', { name: '示範銀行' });
+  await browser.getByText('日本旅遊消費加碼 5%').click({ timeout: 20_000 });
+  await browser.getByText('超市週末加碼 3%').click();
+  await browser.getByRole('button', { name: '帶入 2 個活動' }).click();
+
+  await expect(page.getByLabel('活動名稱')).toHaveValue('日本旅遊消費加碼 5%');
+  const preview = page.getByRole('region', { name: '篩選結果' });
+  await expect(preview).toContainText('會登錄 2 個');
+  await page.getByLabel('排除').fill('超市');
+  await expect(preview).toContainText('會登錄 1 個');
+  await page.getByRole('button', { name: '加入時刻表' }).click();
+  await expect(page.getByRole('region', { name: '等待開放' }).or(page.getByRole('region', { name: '現在可以登錄' }))).toContainText('日本旅遊消費加碼 5%');
+});
+
 test('asks for another code after a wrong one', async ({ page }) => {
   await addPlan(page, '全部活動');
   await page.getByRole('button', { name: '開始登錄' }).click();
@@ -66,8 +86,7 @@ test('keeps, edits, and removes a monthly plan', async ({ page }) => {
 });
 
 test('rejects an invalid identity and keeps a valid one encrypted', async ({ page }) => {
-  await page.getByRole('link', { name: '設定' }).click();
-  await page.getByRole('button', { name: '填寫' }).click();
+  await page.getByRole('link', { name: '個人設定' }).click();
   await page.getByLabel('身分證字號').fill('A123456788');
   await page.getByLabel('出生年月日').fill('19900731');
   await page.getByRole('button', { name: '儲存' }).click();
@@ -78,6 +97,9 @@ test('rejects an invalid identity and keeps a valid one encrypted', async ({ pag
   await expect(page.getByRole('status')).toContainText('登錄資料已存在這台裝置');
   await page.reload();
   await expect(page.getByText('A12＊＊＊＊789')).toBeVisible();
+  await page.getByRole('button', { name: '顯示登錄資料' }).click();
+  await expect(page.getByText('A123456789')).toBeVisible();
+  await expect(page.getByText('1990/07/31')).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A123456789');
 });
 

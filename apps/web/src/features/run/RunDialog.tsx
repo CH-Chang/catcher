@@ -3,8 +3,9 @@ import type { Bank } from '@catcher/core';
 import { ArrowUpRight } from 'lucide-react';
 import { Button, buttonClass } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { IdentityForm } from '../settings/IdentityForm';
+import { IdentityForm } from '../profile/IdentityForm';
 import { BankWait } from './BankWait';
+import { CampaignBrowser } from './CampaignBrowser';
 import { CampaignChoice } from './CampaignChoice';
 import { CodeForm } from './CodeForm';
 import { OpeningCountdown } from './OpeningCountdown';
@@ -18,7 +19,7 @@ export function RunDialog() {
     <Dialog open={run !== null} title={run?.plan.name ?? ''} onClose={cancelRun}>
       {run && bank && (
         <>
-          <RunSteps phase={run.phase} />
+          <RunSteps run={run} />
           <div key={viewOf(run.phase)} className="enter grid min-h-64 content-center">
             <RunView run={run} bank={bank} />
           </div>
@@ -35,9 +36,11 @@ const viewOf = (phase: RunPhase) => (waitingPhases.has(phase) ? 'bank' : phase);
 function RunView({ run, bank }: { run: Run; bank: Bank }) {
   switch (run.phase) {
     case 'identity':
-      return <IdentityForm submitLabel="儲存並繼續" onSaved={() => startRun(run.plan)} />;
+      return <IdentityForm submitLabel="儲存並繼續" onSaved={() => startRun(run.plan, run.purpose)} />;
     case 'code':
       return <CodeForm challenge={run.challenge!} message={run.message} />;
+    case 'browsing':
+      return <CampaignBrowser campaigns={run.campaigns} />;
     case 'waiting':
       return <OpeningCountdown opensAt={run.opensAt!} clockOffset={run.clockOffset} />;
     case 'choosing':
@@ -47,8 +50,8 @@ function RunView({ run, bank }: { run: Run; bank: Bank }) {
     case 'failed':
       return (
         <div role="alert">
-          <h3 className="text-xl font-bold">這次沒有登錄成功</h3>
-          <p className="mt-2 leading-relaxed text-muted">{run.message}，可以重新開始，或直接到銀行網站登錄。</p>
+          <h3 className="text-xl font-bold">{run.purpose === 'browse' ? '這次沒有查到活動' : '這次沒有登錄成功'}</h3>
+          <p className="mt-2 leading-relaxed text-muted">{run.message}，可以重新開始，或直接到銀行網站。</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button variant="primary" onClick={refreshCode}>
               重新開始

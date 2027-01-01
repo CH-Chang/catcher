@@ -1,8 +1,8 @@
 import { startApp, useCatcher } from '@catcher/client';
 import { Route, Switch } from 'wouter';
+import { ProfilePage } from '../features/profile/ProfilePage';
 import { RecordsPage } from '../features/records/RecordsPage';
 import { RunDialog } from '../features/run/RunDialog';
-import { SettingsPage } from '../features/settings/SettingsPage';
 import { SignInPage } from '../features/sign-in/SignInPage';
 import { TimetablePage } from '../features/timetable/TimetablePage';
 import { Button } from '../ui/Button';
@@ -38,7 +38,7 @@ function Content() {
       <main className="mx-auto max-w-4xl px-4 pt-6 pb-28 sm:px-8 sm:pt-10 sm:pb-16">
         <Switch>
           <Route path="/records" component={RecordsPage} />
-          <Route path="/settings" component={SettingsPage} />
+          <Route path="/profile" component={ProfilePage} />
           <Route component={TimetablePage} />
         </Switch>
       </main>
