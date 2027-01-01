@@ -48,6 +48,7 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ANDROID_VERSION_NAME="${GITHUB_REF_NAME#v}"
           printenv ANDROID_KEYSTORE | base64 -d > "$ANDROID_KEYSTORE_FILE"
           pnpm --filter @catcher/mobile run release
+      - run: pnpm --filter @catcher/mobile test
       - name: Publish
         run: |
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "catcher-$GITHUB_REF_NAME.apk"

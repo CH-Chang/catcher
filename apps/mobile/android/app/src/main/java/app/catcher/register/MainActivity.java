@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AppUpdatePlugin.class);
         registerPlugin(BackgroundPlugin.class);
         registerPlugin(BankHttpPlugin.class);
         registerPlugin(CodeReaderPlugin.class);

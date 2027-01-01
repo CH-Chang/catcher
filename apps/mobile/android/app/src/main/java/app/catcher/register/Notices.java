@@ -20,8 +20,10 @@ final class Notices {
     static final String CODE = "code";
     private static final int RESULT = 2;
     private static final int CODE_REQUEST = 3;
+    private static final int UPDATE = 4;
     private static final String PROGRESS_CHANNEL = "progress";
     private static final String REGISTRATION_CHANNEL = "registration";
+    private static final String UPDATE_CHANNEL = "update";
 
     private final Context context;
     private final NotificationManager manager;
@@ -31,6 +33,7 @@ final class Notices {
         manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(REGISTRATION_CHANNEL, "登錄通知", NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(new NotificationChannel(PROGRESS_CHANNEL, "背景登錄", NotificationManager.IMPORTANCE_LOW));
+        manager.createNotificationChannel(new NotificationChannel(UPDATE_CHANNEL, "更新通知", NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     Notification createProgress(String name) {
@@ -39,6 +42,10 @@ final class Notices {
 
     void show(String title, String body, String planId) {
         manager.notify(planId, RESULT, create(REGISTRATION_CHANNEL, title, body, planId).setAutoCancel(true).build());
+    }
+
+    void showUpdate(String version) {
+        manager.notify(UPDATE, create(UPDATE_CHANNEL, "CATCHER v" + version + " 可以更新", "點這裡下載並安裝。", null).setAutoCancel(true).build());
     }
 
     void askCode(JSObject request) {

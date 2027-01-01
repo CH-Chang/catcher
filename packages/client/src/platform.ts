@@ -26,6 +26,12 @@ export interface Scheduler {
   askCode(request: CodeRequest): Promise<string | null>;
 }
 
+export interface AppUpdates {
+  read(): Promise<string>;
+  find(): Promise<string | null>;
+  install(onProgress: (percent: number) => void): Promise<void>;
+}
+
 export interface Platform {
   gateway: Gateway;
   auth: {
@@ -50,6 +56,7 @@ export interface Platform {
     choose(connection: Connection): void;
   };
   scheduler?: Scheduler;
+  updates?: AppUpdates;
   prepareCodeReader?(): Promise<void>;
   readCode?(image: string): Promise<string>;
 }

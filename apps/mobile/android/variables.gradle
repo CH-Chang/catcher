@@ -11,6 +11,7 @@ ext {
     androidxWebkitVersion = '1.17.1'
     androidxWindowVersion = '1.5.1'
     cordovaAndroidVersion = '15.1.0'
+    junitVersion = '4.13.2'
     okhttpVersion = '5.3.2'
     onnxruntimeVersion = '1.32.0'
 }

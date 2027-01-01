@@ -1,6 +1,7 @@
 import { loadAccount } from '../load-account';
 import { platform } from '../platform';
 import { useCatcher } from '../store';
+import { offerUpdate } from './offer-update';
 import { syncSchedule } from './sync-schedule';
 
 let stopFollowing = () => {};
@@ -14,7 +15,7 @@ function followPlans() {
 
 export async function startApp() {
   followPlans();
-  const { connections, scheduler } = platform();
+  const { auth, connections, scheduler, updates } = platform();
   useCatcher.setState({
     status: 'loading',
     connection: connections ? connections.read() : 'device',
@@ -22,8 +23,9 @@ export async function startApp() {
     runsInBackground: scheduler !== undefined,
   });
   try {
-    const { user, method } = await platform().auth.restore();
-    useCatcher.setState({ method });
+    const [{ user, method }, version] = await Promise.all([auth.restore(), updates?.read() ?? null]);
+    useCatcher.setState({ method, version });
+    void offerUpdate();
     if (user) await loadAccount(user);
     else useCatcher.setState({ status: 'signed-out' });
   } catch {

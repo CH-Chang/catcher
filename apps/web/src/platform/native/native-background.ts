@@ -1,5 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { refreshRecords, startRemindedRun, type Platform, type ReminderState, type Scheduler } from '@catcher/client';
+import { offerUpdate, refreshRecords, startRemindedRun, type Platform, type ReminderState, type Scheduler } from '@catcher/client';
 import { sleep, type WakeUp } from '@catcher/core';
 
 interface Background {
@@ -34,6 +34,8 @@ export const nativeScheduler: Scheduler = {
 export function followNotices() {
   void background.addListener('open', ({ planId }) => startRemindedRun(planId));
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void refreshRecords();
+    if (document.hidden) return;
+    void refreshRecords();
+    void offerUpdate();
   });
 }

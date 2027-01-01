@@ -51,7 +51,11 @@ public class RegistrationService extends Service {
         if (isActive) context.startService(new Intent(context, RegistrationService.class).setAction(CANCEL).putExtra("planId", planId));
     }
 
-    private static boolean isActive;
+    private static volatile boolean isActive;
+
+    static boolean isActive() {
+        return isActive;
+    }
 
     @Override
     public void onCreate() {

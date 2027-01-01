@@ -7,6 +7,7 @@ import { RecordsPage } from '../features/records/RecordsPage';
 import { RunDialog } from '../features/run/RunDialog';
 import { SignInPage } from '../features/sign-in/SignInPage';
 import { TimetablePage } from '../features/timetable/TimetablePage';
+import { UpdateDialog } from '../features/update/UpdateDialog';
 import { WelcomePage } from '../features/welcome/WelcomePage';
 import { Button } from '../ui/Button';
 import { BackgroundDials } from '../ui/BackgroundDials';
@@ -58,6 +59,7 @@ function SignedInPages() {
       </main>
       <PlanEditor />
       <RunDialog />
+      <UpdateDialog />
     </>
   );
 }

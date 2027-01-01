@@ -1,4 +1,4 @@
-import { chooseConnection, signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
+import { checkUpdate, chooseConnection, signOut, toggleReminders, useCatcher, usePending, type ReminderState } from '@catcher/client';
 import { useState } from 'react';
 import { PageTitle } from '../../app/PageTitle';
 import { setTheme, useTheme } from '../../app/theme';
@@ -24,10 +24,11 @@ const backgroundNotes: Record<ReminderState, string> = {
 };
 
 export function ProfilePage() {
-  const { connection, method, reminders, runsInBackground, unavailable, user } = useCatcher();
+  const { connection, method, reminders, runsInBackground, unavailable, user, version } = useCatcher();
   const theme = useTheme((state) => state.theme);
   const [leaving, setLeaving] = useState(false);
   const toggling = usePending('toggle-reminders');
+  const checking = usePending('check-update');
   const signingOut = usePending('sign-out');
   return (
     <>
@@ -65,6 +66,13 @@ export function ProfilePage() {
             ]}
           />
         </ProfileRow>
+        {version && (
+          <ProfileRow title="版本" note={`目前是 v${version}。`}>
+            <Button busy={checking} onClick={checkUpdate} className="justify-self-start md:justify-self-end">
+              檢查更新
+            </Button>
+          </ProfileRow>
+        )}
         {method && (
           <ProfileRow title={user?.name || '帳號'} note={user?.email ?? ''}>
             <Button onClick={() => setLeaving(true)} className="justify-self-start md:justify-self-end">

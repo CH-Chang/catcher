@@ -6,6 +6,7 @@ import { createBankFetch, type SendToBank } from './bank-fetch';
 import { nativeCodeReader } from './native-code-reader';
 import { createSecureStorage, createSecureVault, type SecureStore } from './secure-store';
 import { followNotices, nativeReminders, nativeScheduler } from './native-background';
+import { nativeUpdates } from './native-updates';
 
 const secureStore = registerPlugin<SecureStore>('SecureStore');
 const bankHttp = registerPlugin<{ send: SendToBank }>('BankHttp');
@@ -23,5 +24,6 @@ export function createNativePlatform(): Platform {
     ...nativeCodeReader,
     reminders: nativeReminders,
     scheduler: nativeScheduler,
+    updates: nativeUpdates,
   };
 }

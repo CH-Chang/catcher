@@ -42,6 +42,12 @@ export interface Toast {
   message: string;
 }
 
+export interface Update {
+  version: string;
+  isOpen: boolean;
+  progress: number | null;
+}
+
 export interface Clock {
   offset: number;
   accuracy: number | null;
@@ -65,6 +71,8 @@ export interface CatcherState {
   pending: ReadonlySet<string>;
   toast: Toast | null;
   clock: Clock;
+  version: string | null;
+  update: Update | null;
 }
 
 export const signedOutState = {
@@ -89,6 +97,8 @@ export const useCatcher = create<CatcherState>()(() => ({
   pending: new Set<string>(),
   toast: null,
   clock: { offset: 0, accuracy: null },
+  version: null,
+  update: null,
 }));
 
 export const usePending = (key: string) => useCatcher(({ pending }) => pending.has(key));

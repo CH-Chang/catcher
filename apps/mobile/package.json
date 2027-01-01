@@ -6,6 +6,7 @@
     "sync": "pnpm --filter @catcher/web build:native && cap sync android",
     "apk": "pnpm run sync && node scripts/gradle.mjs assembleDebug",
     "release": "pnpm run sync && node scripts/gradle.mjs assembleRelease bundleRelease",
+    "test": "node scripts/gradle.mjs testDebugUnitTest",
     "start": "pnpm run apk && cap run android --no-sync",
     "open": "cap open android"
   },
