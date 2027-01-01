@@ -1,12 +1,14 @@
 import { startApp, useCatcher } from '@catcher/client';
 import { Route, Switch } from 'wouter';
+import { BanksPage } from '../features/banks/BanksPage';
+import { PlanEditor } from '../features/plan-editor/PlanEditor';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { RecordsPage } from '../features/records/RecordsPage';
 import { RunDialog } from '../features/run/RunDialog';
 import { SignInPage } from '../features/sign-in/SignInPage';
 import { TimetablePage } from '../features/timetable/TimetablePage';
 import { Button } from '../ui/Button';
-import { DriftingSlips } from '../ui/DriftingSlips';
+import { BackgroundDials } from '../ui/BackgroundDials';
 import { Toaster } from '../ui/Toaster';
 import { LoadingPage } from './LoadingPage';
 import { Navigation } from './Navigation';
@@ -14,7 +16,7 @@ import { useClockRefresh } from './use-clock-refresh';
 
 export const App = () => (
   <>
-    <DriftingSlips />
+    <BackgroundDials />
     <Content />
     <Toaster />
   </>
@@ -45,11 +47,13 @@ function SignedInPages() {
       <Navigation />
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-8 sm:pt-8">
         <Switch>
+          <Route path="/banks" component={BanksPage} />
           <Route path="/records" component={RecordsPage} />
           <Route path="/profile" component={ProfilePage} />
           <Route component={TimetablePage} />
         </Switch>
       </main>
+      <PlanEditor />
       <RunDialog />
     </>
   );

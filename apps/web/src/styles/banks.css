@@ -1,0 +1,130 @@
+.bank-wheel-frame {
+  position: relative;
+}
+
+.bank-wheel-frame::before,
+.bank-wheel-frame::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  border-inline: 7px solid transparent;
+  translate: -50%;
+}
+
+.bank-wheel-frame::before {
+  top: 0;
+  border-top: 9px solid var(--accent);
+}
+
+.bank-wheel-frame::after {
+  bottom: 0;
+  border-bottom: 9px solid var(--accent);
+}
+
+.bank-wheel {
+  --item: 7.5rem;
+  display: flex;
+  overflow-x: auto;
+  padding-inline: calc(50% - var(--item) / 2);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
+}
+
+.bank-wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.bank-wheel-item {
+  position: relative;
+  flex: 0 0 var(--item);
+  scroll-snap-align: center;
+  cursor: pointer;
+  view-timeline: --bank inline;
+}
+
+.bank-wheel-face {
+  display: grid;
+  justify-items: center;
+  gap: 0.625rem;
+  padding-block: 1.5rem;
+  color: var(--muted);
+  transition: color 180ms;
+}
+
+.bank-wheel-item:hover .bank-wheel-face {
+  color: var(--ink);
+}
+
+.bank-wheel-item:has(:checked) .bank-wheel-face {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bank-wheel-item:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+
+@supports (animation-timeline: view()) {
+  .bank-wheel-face {
+    animation: wheel-turn linear both;
+    animation-timeline: --bank;
+  }
+}
+
+.slat {
+  --color-ink: var(--board-text);
+  --color-canvas: var(--board);
+  --color-muted: color-mix(in srgb, var(--board-text) 72%, transparent);
+  --color-accent: var(--board-accent);
+  background:
+    linear-gradient(var(--canvas) 0 0) 0 50% / 6px 2px no-repeat,
+    linear-gradient(var(--canvas) 0 0) 100% 50% / 6px 2px no-repeat,
+    var(--board);
+  color: var(--board-text);
+  border-radius: 3px;
+  transition: filter 180ms;
+}
+
+@media (hover: hover) {
+  .slat:hover {
+    filter: brightness(1.25);
+  }
+}
+
+.flip-list > * {
+  transform-origin: 50% 0;
+  animation: flip-down 620ms calc(min(sibling-index(), 10) * 70ms) backwards;
+}
+
+@keyframes wheel-turn {
+  from {
+    transform: perspective(500px) rotateY(68deg) scale(0.6);
+  }
+  50% {
+    transform: none;
+  }
+  to {
+    transform: perspective(500px) rotateY(-68deg) scale(0.6);
+  }
+}
+
+@keyframes flip-down {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-95deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0);
+  }
+  72% {
+    transform: perspective(700px) rotateX(-16deg);
+  }
+  100% {
+    transform: none;
+  }
+}

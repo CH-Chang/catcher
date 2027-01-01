@@ -19,10 +19,11 @@ export function CampaignList({ campaigns, selected, lockRegistered = false, onCh
     onChange(next);
   };
   return (
-    <div className="stagger -mx-3 mt-4">
+    <div className="flip-list mt-4 grid gap-1.5">
       {campaigns.map((campaign) => (
         <Checkbox
           key={campaign.id}
+          className="slat"
           checked={selected.has(campaign.id) || (lockRegistered && campaign.registered)}
           disabled={lockRegistered && campaign.registered}
           onChange={(checked) => toggle(campaign, checked)}

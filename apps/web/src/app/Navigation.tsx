@@ -3,6 +3,7 @@ import { Brand } from './Brand';
 
 const pages = [
   { path: '/', label: '時刻表' },
+  { path: '/banks', label: '銀行' },
   { path: '/records', label: '紀錄' },
   { path: '/profile', label: '個人設定' },
 ];
@@ -16,7 +17,7 @@ export function Navigation() {
         <Link href="/" className="press flex h-12 items-center sm:h-14" aria-label="Catcher 首頁">
           <Brand />
         </Link>
-        <nav aria-label="主選單" className="relative grid w-full grid-cols-3 sm:w-80">
+        <nav aria-label="主選單" className="relative grid w-full grid-cols-4 sm:w-96">
           {pages.map(({ path, label }, index) => (
             <Link
               key={path}
@@ -29,7 +30,7 @@ export function Navigation() {
           ))}
           <span
             aria-hidden
-            className="absolute -bottom-px left-0 h-1 w-1/3 bg-accent transition-transform duration-500 ease-glide"
+            className="absolute -bottom-px left-0 h-1 w-1/4 bg-accent transition-transform duration-500 ease-glide"
             style={{ transform: `translateX(${current * 100}%)` }}
           />
         </nav>

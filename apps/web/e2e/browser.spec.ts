@@ -82,12 +82,35 @@ test('adds a well-known campaign from its preset', async ({ page }) => {
   await expect(page.getByRole('listitem').filter({ hasText: 'My樂卡行動支付加碼' })).toBeVisible();
 });
 
-test('adds a campaign straight from the bank directory', async ({ page }) => {
-  const directory = page.getByRole('region', { name: '各家銀行' });
-  await directory.getByRole('button', { name: '加入魔BUY卡行動支付加碼' }).click();
+test('turns the bank wheel and adds a well-known campaign', async ({ page }) => {
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  const wheel = page.getByRole('radiogroup', { name: '選擇銀行' });
+  await wheel.getByText('凱基銀行').click();
+  await expect(wheel.getByRole('radio', { name: '凱基銀行' })).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('region', { name: '凱基銀行的活動' })).toBeHidden();
+  await page.keyboard.press('ArrowLeft');
+  const board = page.getByRole('region', { name: '凱基銀行的活動' });
+  await board.getByRole('button', { name: '加入魔BUY卡行動支付加碼' }).click();
+  await expect(board).toContainText('已在時刻表');
+  await page.getByRole('link', { name: '時刻表' }).click();
   await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: '魔BUY卡行動支付加碼' })).toHaveCount(1);
   await expect(page.getByRole('region', { name: '下一個開放' }).getByRole('timer')).toHaveAccessibleName(/還有 .*秒/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('asks for the code inside the bank page and lists its campaigns', async ({ page }) => {
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  await page.getByRole('button', { name: '查詢目前的活動' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await enterCode(page);
+  await page.getByText('日本旅遊消費加碼 5%').click({ timeout: 20_000 });
+  await page.getByRole('button', { name: '帶入 1 個活動' }).click();
+  await expect(page.getByLabel('活動名稱')).toHaveValue('日本旅遊消費加碼 5%');
+  await page.getByRole('button', { name: '加入時刻表' }).click();
+  await expect(page.getByRole('region', { name: '示範銀行的活動' })).toContainText('已在時刻表');
 });
 
 test('keeps, edits, and removes a monthly plan', async ({ page }) => {

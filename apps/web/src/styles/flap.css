@@ -1,6 +1,6 @@
 .flap-tile {
-  --tile: var(--ink);
-  --figure: var(--canvas);
+  --tile: var(--board);
+  --figure: var(--board-text);
   position: relative;
   flex: 1;
   aspect-ratio: 0.74;
@@ -9,19 +9,7 @@
   user-select: none;
 }
 
-:root[data-theme='dark'] .flap-tile {
-  --tile: var(--sunken);
-  --figure: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .flap-tile {
-    --tile: var(--sunken);
-    --figure: var(--ink);
-  }
-}
-
-:root .flap-group-accent .flap-tile {
+.flap-group-accent .flap-tile {
   --tile: var(--accent);
   --figure: var(--on-accent);
 }

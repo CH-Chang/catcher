@@ -4,11 +4,14 @@ interface CheckboxProps {
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
+  className?: string;
   children: ReactNode;
 }
 
-export const Checkbox = ({ checked, disabled, onChange, children }: CheckboxProps) => (
-  <label className="press flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 outline-accent hover:bg-sunken has-disabled:cursor-default has-disabled:opacity-50 has-focus-visible:outline-2">
+export const Checkbox = ({ checked, disabled, onChange, className = '', children }: CheckboxProps) => (
+  <label
+    className={`press flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 outline-accent hover:bg-sunken has-disabled:cursor-default has-disabled:opacity-50 has-focus-visible:outline-2 ${className}`}
+  >
     <input
       type="checkbox"
       checked={checked}

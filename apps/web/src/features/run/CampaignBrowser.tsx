@@ -4,7 +4,13 @@ import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { CampaignList, NoCampaigns } from './CampaignList';
 
-export function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }) {
+interface CampaignBrowserProps {
+  bankId: string;
+  campaigns: Campaign[];
+  canSubmit?: boolean;
+}
+
+export function CampaignBrowser({ bankId, campaigns, canSubmit = false }: CampaignBrowserProps) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   if (!campaigns.length) return <NoCampaigns />;
   const picked = campaigns.filter(({ id }) => selected.has(id));
@@ -20,11 +26,13 @@ export function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }) {
         </Button>
       </div>
       <CampaignList campaigns={campaigns} selected={selected} onChange={setSelected} />
-      <div className="mt-5 grid gap-2 sm:grid-cols-2">
-        <Button disabled={!remaining.length} onClick={() => submitSelection(remaining)}>
-          現在登錄
-        </Button>
-        <Button variant="primary" disabled={!picked.length} onClick={() => pickCampaigns(picked)}>
+      <div className="mt-5 flex justify-end gap-2 *:flex-1 sm:*:flex-none">
+        {canSubmit && (
+          <Button disabled={!remaining.length} onClick={() => submitSelection(remaining)}>
+            現在登錄
+          </Button>
+        )}
+        <Button variant="primary" disabled={!picked.length} onClick={() => pickCampaigns(bankId, picked)}>
           {picked.length ? `帶入 ${picked.length} 個活動` : '請先勾選活動'}
         </Button>
       </div>

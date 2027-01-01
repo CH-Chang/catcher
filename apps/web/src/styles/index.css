@@ -2,6 +2,7 @@
 @import './motion.css';
 @import './idle.css';
 @import './flap.css';
+@import './banks.css';
 @import './progress.css';
 @import './scrollbar.css';
 
@@ -57,6 +58,9 @@
   --accent: #d93d24;
   --on-accent: #ffffff;
   --danger: #a3211a;
+  --board: #191a1c;
+  --board-text: #fdfdfb;
+  --board-accent: #e5533b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -72,6 +76,9 @@
     --accent: #ff6a4d;
     --on-accent: #191a1c;
     --danger: #ff8a80;
+    --board: #2a2a2e;
+    --board-text: #f0efeb;
+    --board-accent: #ff6a4d;
   }
 }
 
@@ -87,6 +94,9 @@
   --accent: #ff6a4d;
   --on-accent: #191a1c;
   --danger: #ff8a80;
+  --board: #2a2a2e;
+  --board-text: #f0efeb;
+  --board-accent: #ff6a4d;
 }
 
 @layer base {

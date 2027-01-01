@@ -38,6 +38,7 @@ export function openRun(plan: Plan, purpose: RunPurpose) {
     run: {
       plan,
       purpose,
+      isInline: purpose === 'browse' && !useCatcher.getState().draft,
       phase: 'connecting',
       attempt: 1,
       message: '',

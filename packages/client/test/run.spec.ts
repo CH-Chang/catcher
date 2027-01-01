@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   browseCampaigns,
   cancelRun,
+  closeEditor,
   configurePlatform,
   editPlan,
   pickCampaigns,
@@ -135,11 +136,21 @@ describe('registration run', () => {
     await submitCode('1234');
     expect(run()?.phase).toBe('browsing');
     expect(connector.submit).not.toHaveBeenCalled();
-    pickCampaigns([campaigns[0]]);
+    pickCampaigns(bank.id, [campaigns[0]]);
     const { draft, catalogs } = useCatcher.getState();
     expect(run()).toBeNull();
     expect(draft?.name).toBe(campaigns[0].name);
     expect(selectCampaigns(catalogs[bank.id], draft!.filter)).toEqual([campaigns[0]]);
+  });
+
+  it('browses inline without a draft and opens one for the picked campaigns', async () => {
+    closeEditor();
+    await browseCampaigns({ ...bank, assisted: true });
+    expect(run()?.isInline).toBe(true);
+    await submitCode('1234');
+    pickCampaigns(bank.id, [campaigns[0]]);
+    expect(run()).toBeNull();
+    expect(useCatcher.getState().draft).toMatchObject({ bankId: bank.id, name: campaigns[0].name });
   });
 
   it('registers straight from the catalog with a single code', async () => {

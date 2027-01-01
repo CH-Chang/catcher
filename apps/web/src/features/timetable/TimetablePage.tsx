@@ -4,8 +4,6 @@ import { Plus } from 'lucide-react';
 import { PageTitle } from '../../app/PageTitle';
 import { Button } from '../../ui/Button';
 import { useNow } from '../../ui/use-now';
-import { PlanEditor } from '../plan-editor/PlanEditor';
-import { BankDirectory } from './BankDirectory';
 import { OpeningBoard } from './OpeningBoard';
 import { TimetableItem } from './TimetableItem';
 
@@ -65,8 +63,6 @@ export function TimetablePage() {
           );
         })}
       </div>
-      <BankDirectory />
-      <PlanEditor />
     </>
   );
 }

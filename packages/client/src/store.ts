@@ -20,6 +20,7 @@ export type RunPurpose = 'register' | 'browse';
 export interface Run {
   plan: Plan;
   purpose: RunPurpose;
+  isInline: boolean;
   phase: RunPhase;
   attempt: number;
   message: string;
