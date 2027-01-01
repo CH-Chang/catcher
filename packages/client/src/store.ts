@@ -26,6 +26,7 @@ export interface Run {
   message: string;
   session: string;
   challenge: Challenge | null;
+  suggestedCode: string;
   opensAt: Date | null;
   campaigns: Campaign[];
   submitted: Campaign[];

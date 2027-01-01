@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useSettledScroll } from './use-settled-scroll';
 
 interface WheelColumnProps {
   label: string;
@@ -9,33 +10,27 @@ interface WheelColumnProps {
 }
 
 const itemHeight = 44;
-const settleTime = 120;
 
 export function WheelColumn({ label, unit, options, value, onChange }: WheelColumnProps) {
   const id = useId();
   const wheel = useRef<HTMLDivElement>(null);
-  const settling = useRef(0);
   const isPlaced = useRef(false);
   const index = options.indexOf(value);
-
-  useLayoutEffect(() => {
-    const top = index * itemHeight;
-    if (Math.abs(wheel.current!.scrollTop - top) >= 1) {
-      wheel.current!.scrollTo({ top, behavior: isPlaced.current ? 'smooth' : 'instant' });
-    }
-    isPlaced.current = true;
-  }, [index]);
 
   const turnTo = (next: number) => {
     if (next !== index && options[next] !== undefined) onChange(options[next]);
   };
 
-  const settle = () => {
-    clearTimeout(settling.current);
-    settling.current = window.setTimeout(() => {
-      if (wheel.current) turnTo(Math.round(wheel.current.scrollTop / itemHeight));
-    }, settleTime);
-  };
+  const { aim, release, onScroll } = useSettledScroll(() => Math.round(wheel.current!.scrollTop / itemHeight), turnTo);
+
+  useLayoutEffect(() => {
+    const top = index * itemHeight;
+    if (Math.abs(wheel.current!.scrollTop - top) >= 1) {
+      aim(index);
+      wheel.current!.scrollTo({ top, behavior: isPlaced.current ? 'smooth' : 'instant' });
+    }
+    isPlaced.current = true;
+  }, [index]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const moves: Record<string, number> = {
@@ -58,7 +53,9 @@ export function WheelColumn({ label, unit, options, value, onChange }: WheelColu
       tabIndex={0}
       aria-label={label}
       aria-activedescendant={`${id}-${value}`}
-      onScroll={settle}
+      onPointerDown={release}
+      onWheel={release}
+      onScroll={onScroll}
       onKeyDown={onKeyDown}
       className="wheel-column"
     >

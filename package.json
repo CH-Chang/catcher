@@ -9,7 +9,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
-    "test:e2e": "pnpm build && pnpm --filter @catcher/web build:browser && pnpm --filter @catcher/web test:e2e",
+    "test:e2e": "pnpm build && pnpm --filter @catcher/web build:e2e && pnpm --filter @catcher/web test:e2e",
     "deploy": "pnpm build && pnpm --filter @catcher/api release"
   },
   "devDependencies": {

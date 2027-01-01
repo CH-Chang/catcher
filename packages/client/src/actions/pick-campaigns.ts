@@ -6,10 +6,11 @@ import { editPlan } from './edit-plan';
 
 const nameLimit = 80;
 
-export function pickCampaigns(bankId: string, campaigns: Campaign[]) {
+export function pickCampaigns(bankId: string, campaigns: Campaign[], pattern = '') {
   if (!useCatcher.getState().draft) editPlan(undefined, bankId);
-  const name = useCatcher.getState().draft?.name || campaigns[0].name.slice(0, nameLimit);
-  const { opensAt } = campaigns[0];
-  changeDraft({ name, filter: filterFor(campaigns), ...(opensAt && { opening: openingAt(opensAt) }) });
+  const [first] = campaigns;
+  const name = useCatcher.getState().draft?.name || (first?.name ?? (pattern || '全部活動')).slice(0, nameLimit);
+  const filter = first ? filterFor(campaigns) : { include: pattern, exclude: '' };
+  changeDraft({ name, filter, ...(first?.opensAt && { opening: openingAt(first.opensAt) }) });
   closeRun();
 }

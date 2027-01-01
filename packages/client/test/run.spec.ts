@@ -47,6 +47,8 @@ const connector = {
   submit: vi.fn<BankConnector['submit']>(),
 };
 
+const readCode = vi.fn<(image: string) => Promise<string>>();
+
 let gateway: Gateway;
 
 const run = () => useCatcher.getState().run;
@@ -70,8 +72,10 @@ beforeEach(async () => {
     },
     user.id,
   );
+  readCode.mockRejectedValue(new Error('unavailable'));
   configurePlatform({
     gateway,
+    readCode,
     auth: {
       restore: async () => ({ user, method: { type: 'device' } }),
       signIn: async () => user,
@@ -151,6 +155,26 @@ describe('registration run', () => {
     pickCampaigns(bank.id, [campaigns[0]]);
     expect(run()).toBeNull();
     expect(useCatcher.getState().draft).toMatchObject({ bankId: bank.id, name: campaigns[0].name });
+  });
+
+  it('suggests the code from the platform without submitting it', async () => {
+    connector.open.mockResolvedValue({ state: 's', challenge: { image: 'image', length: 4, expiresAt: '' } });
+    await startRun(plan);
+    await vi.waitFor(() => expect(readCode).toHaveBeenCalledWith('image'));
+    expect(run()).toMatchObject({ phase: 'code', suggestedCode: '' });
+    readCode.mockResolvedValue('1234');
+    await startRun(plan);
+    await vi.waitFor(() => expect(run()?.suggestedCode).toBe('1234'));
+    expect(connector.verify).not.toHaveBeenCalled();
+  });
+
+  it('repeats every campaign or the ones matching a pattern when none is picked', () => {
+    closeEditor();
+    pickCampaigns(bank.id, []);
+    expect(useCatcher.getState().draft).toMatchObject({ name: '全部活動', filter: { include: '', exclude: '' } });
+    closeEditor();
+    pickCampaigns(bank.id, [], '魔BUY|旅遊');
+    expect(useCatcher.getState().draft).toMatchObject({ name: '魔BUY|旅遊', filter: { include: '魔BUY|旅遊', exclude: '' } });
   });
 
   it('fills the opening of an upcoming campaign and never submits it early', async () => {

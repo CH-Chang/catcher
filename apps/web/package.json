@@ -6,7 +6,7 @@
     "dev": "vite --mode browser",
     "dev:server": "vite --mode server",
     "build": "vite build --mode server",
-    "build:browser": "vite build --mode browser --outDir dist-browser",
+    "build:e2e": "vite build --mode e2e --outDir dist-browser",
     "typecheck": "tsc",
     "test:e2e": "playwright test"
   },

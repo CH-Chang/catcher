@@ -6,6 +6,7 @@ import { createKeyValueRepositories } from '@catcher/storage/key-value';
 import { deviceVault } from './device-vault';
 import { showNotification } from './push-reminders';
 
+const hasDemo = import.meta.env.VITE_DEMO_BANK === 'true';
 const sessionKey = 'catcher:session';
 const user: User = { id: 'device', name: '這台裝置', email: '', picture: '' };
 
@@ -13,8 +14,8 @@ export const createBrowserPlatform = (): Platform => ({
   gateway: createGateway(
     {
       repositories: createKeyValueRepositories(localStorage),
-      banks: [demo, ...banks],
-      connectors: { demo: createDemoConnector() },
+      banks: hasDemo ? [demo, ...banks] : banks,
+      connectors: hasDemo ? { demo: createDemoConnector() } : {},
       seal: noSeal,
       createId: () => crypto.randomUUID(),
       now: () => new Date(),

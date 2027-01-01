@@ -45,6 +45,7 @@ export function openRun(plan: Plan, purpose: RunPurpose) {
       message: '',
       session: '',
       challenge: null,
+      suggestedCode: '',
       opensAt: null,
       campaigns: [],
       submitted: [],
@@ -80,10 +81,18 @@ async function step<T>(phase: RunPhase, signal: AbortSignal, task: () => Promise
 }
 
 export async function requestCode(signal: AbortSignal, message = '') {
-  patchRun({ message, challenge: null });
+  patchRun({ message, challenge: null, suggestedCode: '' });
   const { bankId } = currentRun().plan;
   const { session, challenge } = await step('connecting', signal, () => platform().gateway.registration.open(bankId));
   patchRun({ phase: 'code', session, challenge });
+  void suggestCode(challenge.image);
+}
+
+async function suggestCode(image: string) {
+  const suggestedCode = await platform()
+    .readCode?.(image)
+    .catch(() => '');
+  if (suggestedCode && useCatcher.getState().run?.challenge?.image === image) patchRun({ suggestedCode });
 }
 
 export async function verifyCode(signal: AbortSignal, code: string) {

@@ -6,18 +6,26 @@ import { Button, IconButton } from '../../ui/Button';
 import { formatRemaining } from '../../ui/format';
 import { useNow } from '../../ui/use-now';
 
-export function CodeForm({ challenge, message }: { challenge: Challenge; message: string }) {
-  const [code, setCode] = useState('');
+interface CodeFormProps {
+  challenge: Challenge;
+  message: string;
+  suggestion: string;
+}
+
+export function CodeForm({ challenge, message, suggestion }: CodeFormProps) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const code = typed ?? suggestion;
   const now = useNow();
   const remaining = new Date(challenge.expiresAt).getTime() - now.getTime();
+  const needsRefresh = remaining <= 0 && !document.hidden;
 
   useEffect(() => {
-    if (remaining <= 0) void refreshCode();
-  }, [remaining <= 0]);
+    if (needsRefresh) void refreshCode();
+  }, [needsRefresh]);
 
   const enter = (value: string) => {
     const next = value.replace(/\W/g, '').slice(0, challenge.length);
-    setCode(next);
+    setTyped(next);
     if (next.length === challenge.length) void submitCode(next);
   };
 

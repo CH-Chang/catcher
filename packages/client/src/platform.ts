@@ -29,6 +29,7 @@ export interface Platform {
     disable(): Promise<ReminderState>;
     show(title: string, body: string): void;
   };
+  readCode?(image: string): Promise<string>;
 }
 
 let current: Platform | undefined;

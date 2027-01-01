@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` 不需要後端或任何帳號，資料存在瀏覽器，並附一家示範銀行可以走完整個流程。
+`pnpm dev` 不需要後端或任何帳號，資料存在瀏覽器，適合調整畫面。查詢與登錄要用 `pnpm dev:server`。
 
 | 指令 | 用途 |
 |---|---|
@@ -45,6 +45,8 @@ React Native 沿用 `packages/client`，實作 `packages/client/src/platform.ts`
 4. `submit`：送出登錄
 
 逾時、連不上、銀行忙碌會自動重試，間隔逐次拉長。驗證碼錯誤或連線過期會換一張新的驗證碼。
+
+`Platform` 的 `readCode(image)` 是選用的接口：收到驗證碼圖片的 data URL，回傳建議的字，會先填進輸入框，由使用者確認後送出。預設沒有實作。
 
 身分證字號與生日加密存在使用者的裝置，登錄時經由 Worker 轉送給銀行，不會寫入資料庫或紀錄檔。
 

@@ -40,7 +40,7 @@ test('picks campaigns from the bank before saving a plan', async ({ page }) => {
   const browser = page.getByRole('dialog', { name: '示範銀行' });
   await browser.getByText('日本旅遊消費加碼 5%').click({ timeout: 20_000 });
   await browser.getByText('超市週末加碼 3%').click();
-  await browser.getByRole('button', { name: '帶入 2 個活動' }).click();
+  await browser.getByRole('button', { name: '勾選的 2 個設為例行活動' }).click();
 
   await expect(page.getByLabel('活動名稱')).toHaveValue('日本旅遊消費加碼 5%');
   const preview = page.getByRole('region', { name: '篩選結果' });
@@ -85,8 +85,10 @@ test('adds a well-known campaign from its preset', async ({ page }) => {
 test('turns the bank wheel and adds a well-known campaign', async ({ page }) => {
   await page.getByRole('link', { name: '銀行', exact: true }).click();
   const wheel = page.getByRole('radiogroup', { name: '選擇銀行' });
-  await wheel.getByText('凱基銀行').click();
-  await expect(wheel.getByRole('radio', { name: '凱基銀行' })).toBeChecked();
+  await expect(async () => {
+    await wheel.getByText('凱基銀行').click();
+    await expect(wheel.getByRole('radio', { name: '凱基銀行' })).toBeChecked({ timeout: 1_000 });
+  }).toPass();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('region', { name: '凱基銀行的活動' })).toBeHidden();
   await page.keyboard.press('ArrowLeft');
@@ -101,13 +103,12 @@ test('turns the bank wheel and adds a well-known campaign', async ({ page }) => 
 
 test('asks for the code inside the bank page and lists its campaigns', async ({ page }) => {
   await page.getByRole('link', { name: '銀行', exact: true }).click();
-  await page.getByRole('button', { name: '查詢目前的活動' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await fillIdentity(page);
   await page.getByRole('button', { name: '儲存並繼續' }).click();
   await enterCode(page);
   await page.getByText('日本旅遊消費加碼 5%').click({ timeout: 20_000 });
-  await page.getByRole('button', { name: '帶入 1 個活動' }).click();
+  await page.getByRole('button', { name: '勾選的 1 個設為例行活動' }).click();
   await expect(page.getByLabel('活動名稱')).toHaveValue('日本旅遊消費加碼 5%');
   await page.getByRole('button', { name: '加入時刻表' }).click();
   await expect(page.getByRole('region', { name: '示範銀行的活動' })).toContainText('已在時刻表');
@@ -148,18 +149,32 @@ test('rejects an invalid identity and keeps a valid one encrypted', async ({ pag
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A123456789');
 });
 
+test('repeats every campaign that matches a pattern', async ({ page }) => {
+  await page.getByRole('link', { name: '銀行', exact: true }).click();
+  await fillIdentity(page);
+  await page.getByRole('button', { name: '儲存並繼續' }).click();
+  await enterCode(page);
+  await expect(page.getByRole('button', { name: '現在登錄 4 個' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: '全部設為例行活動' })).toBeVisible();
+  await page.getByLabel('篩選名稱').fill('旅遊|超市.*3%');
+  await expect(page.getByRole('button', { name: '現在登錄 2 個' })).toBeVisible();
+  await expect(page.getByText('指定網購滿額贈')).toBeHidden();
+  await page.getByRole('button', { name: '符合篩選的設為例行活動' }).click();
+  await expect(page.getByLabel('名稱包含')).toHaveValue('旅遊|超市.*3%');
+  await expect(page.getByRole('region', { name: '篩選結果' })).toContainText('會登錄 2 個');
+});
+
 test('schedules an upcoming campaign at its own opening time', async ({ page }) => {
   await page.getByRole('link', { name: '銀行', exact: true }).click();
-  await page.getByRole('button', { name: '查詢目前的活動' }).click();
   await fillIdentity(page);
   await page.getByRole('button', { name: '儲存並繼續' }).click();
   await enterCode(page);
   await page.getByText('年節限量加碼').click({ timeout: 20_000 });
-  await expect(page.getByRole('button', { name: '現在登錄' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '現在登錄 0 個' })).toBeDisabled();
   await page.getByText('日本旅遊消費加碼 5%').click();
-  await expect(page.getByText('開放時間不同的活動要分開帶入。')).toBeVisible();
+  await expect(page.getByText('開放時間不同的活動要分開設定。')).toBeVisible();
   await page.getByText('日本旅遊消費加碼 5%').click();
-  await page.getByRole('button', { name: '帶入 1 個活動' }).click();
+  await page.getByRole('button', { name: '勾選的 1 個設為例行活動' }).click();
   await expect(page.getByRole('combobox', { name: '時', exact: true })).toHaveText('10 時');
   await page.getByRole('button', { name: '加入時刻表' }).click();
   await page.getByRole('link', { name: '時刻表' }).click();

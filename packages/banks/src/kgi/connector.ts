@@ -1,16 +1,28 @@
 import { CatcherError, type BankConnector } from '@catcher/core';
 import { request, type BankSession, type Fetch } from '../http/bank-session';
-import { readCampaigns, readLoginPage, readOutcome, readSystemId } from './pages';
+import { isSignedIn, readCampaigns, readLoginPage, readOutcome, readRegistered, readRejection } from './pages';
 
 const site = 'https://www.kgibank.com/creditcard/campaign';
+const systemId = 'F02';
 const challengeLifetime = 3 * 60_000;
 
 const restore = (state: string): BankSession => JSON.parse(state);
 
-const signedIn = (session: BankSession, sysId: string, html: string) => ({
-  state: JSON.stringify({ ...session, fields: { sysId } }),
-  campaigns: readCampaigns(html),
-});
+async function findRegistered(fetch: Fetch, session: BankSession) {
+  const query = new URLSearchParams({ keyword: '', registered: 'true', sysId: systemId });
+  try {
+    return readRegistered((await request(fetch, session, `${site}/registrationdetail/filter/?${query}`, {})).text());
+  } catch {
+    return [];
+  }
+}
+
+async function list(fetch: Fetch, session: BankSession, html: string) {
+  const registered = await findRegistered(fetch, session);
+  const names = new Set(registered.map(({ name }) => name));
+  const campaigns = [...readCampaigns(html).filter(({ name }) => !names.has(name)), ...registered];
+  return { state: JSON.stringify(session), campaigns };
+}
 
 export const createKgiConnector = (fetch: Fetch): BankConnector => ({
   async open() {
@@ -24,30 +36,29 @@ export const createKgiConnector = (fetch: Fetch): BankConnector => ({
 
   async verify(state, { idNumber, birthday }, code) {
     const session = restore(state);
-    const page = await request(fetch, session, `${site}/registrationlist`, {
+    const form = {
       Identity: idNumber,
       Birthday: birthday.replaceAll('-', ''),
       CaptchaCode: code,
       Captcha: session.fields.captcha,
       __RequestVerificationToken: session.fields.token,
-    });
-    const sysId = readSystemId(page.text());
-    if (!sysId) throw new CatcherError('code-rejected', '驗證碼或身分資料不正確');
-    return signedIn(session, sysId, page.text());
+    };
+    const html = (await request(fetch, session, `${site}/registrationlist`, form)).text();
+    if (!isSignedIn(html)) throw readRejection(html);
+    return list(fetch, session, html);
   },
 
   async listCampaigns(state) {
     const session = restore(state);
     const html = (await request(fetch, session, `${site}/registrationdetail/`)).text();
-    const sysId = readSystemId(html);
-    if (!sysId) throw new CatcherError('session-expired', '與銀行的連線已過期');
-    return signedIn(session, sysId, html);
+    if (!isSignedIn(html)) throw new CatcherError('session-expired', '與銀行的連線已過期');
+    return list(fetch, session, html);
   },
 
   async submit(state, campaignIds) {
     const session = restore(state);
     const form = new URLSearchParams(campaignIds.map((id) => ['campaignIds[]', id]));
-    form.set('sysId', session.fields.sysId);
+    form.set('sysId', systemId);
     const html = (await request(fetch, session, `${site}/registration/`, form)).text();
     return { state: JSON.stringify(session), outcome: readOutcome(html) };
   },

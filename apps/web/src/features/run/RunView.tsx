@@ -29,7 +29,7 @@ function RunPhaseView({ run, bank }: { run: Run; bank: Bank }) {
     case 'identity':
       return <IdentityForm submitLabel="儲存並繼續" onSaved={() => startRun(run.plan, run.purpose)} />;
     case 'code':
-      return <CodeForm challenge={run.challenge!} message={run.message} />;
+      return <CodeForm challenge={run.challenge!} message={run.message} suggestion={run.suggestedCode} />;
     case 'browsing':
       return <CampaignBrowser bankId={bank.id} campaigns={run.campaigns} canSubmit />;
     case 'waiting':
